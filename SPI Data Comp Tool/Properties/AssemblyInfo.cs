@@ -9,9 +9,9 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("SPI Data Comparison Tool")]
 [assembly: AssemblyDescription("Compares Oracle / SQL Server databases and Excel files for SPI data analysis.")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("")]
+[assembly: AssemblyCompany("Krishna Bhunia")]
 [assembly: AssemblyProduct("SPI Data Comparison Tool")]
-[assembly: AssemblyCopyright("Copyright © 2020-2026")]
+[assembly: AssemblyCopyright("Copyright © 2020-2026 Krishna Bhunia")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
