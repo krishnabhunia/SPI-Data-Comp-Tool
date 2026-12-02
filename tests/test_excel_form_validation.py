@@ -13,7 +13,7 @@ class ExcelValidationContracts(unittest.TestCase):
     def test_every_excel_utility_has_validation_boundaries(self):
         for name in (
             "Excel_Excel_Comparison.cs", "ViewForMultiReference.cs",
-            "CustomisedExcel.cs", "MergeLogsExport.cs",
+            "CustomisedExcel.cs",
         ):
             with self.subTest(name=name):
                 self.assertIn("FormValidation.Check(", self.read(name))
@@ -27,12 +27,6 @@ class ExcelValidationContracts(unittest.TestCase):
         self.assertIn("clb_firstExcel.ItemCheck +=", source)
         self.assertIn("ValidatePrimaryKeys", source)
         self.assertNotIn("await Task.WhenAll(taskLoadSRCExcelFile, taskLoadTRGExcelFile).ContinueWith", source)
-
-    def test_merge_logs_do_not_assume_fixed_log_lines(self):
-        logs = self.read("MergeLogsExport.cs")
-        self.assertIn("ParseMergeLog", logs)
-        self.assertIn("int.TryParse", logs)
-        self.assertNotIn("strDetails[4]", logs)
 
 
 if __name__ == "__main__":

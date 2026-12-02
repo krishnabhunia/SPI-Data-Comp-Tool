@@ -180,15 +180,7 @@ namespace SPI_Data_Comp_Tool
                 Find<CheckedListBox>(customised, "checkedListBox1").Items.Add("Value", true);
                 customised.ValidateExportInput();
             }
-            string log = "Table Name: Synthetic;\nTarget Sql: select 1\nSource Sql: select 1\nFirst Id: example\n"
-                + "Total Source Rows: 2; Inserted Rows: 1; Updated Rows: 0; Rejected Rows: 1;\n";
-            using (var parsed = MergeLogsExport.ParseMergeLog(log, null))
-                Require(parsed.Tables.Count == 2 && (int)parsed.Tables[0].Rows[0]["Rejected Rows"] == 1,
-                    "Valid log counts or rejection details were lost.");
-            Rejected(() => MergeLogsExport.ParseMergeLog("garbage", null));
-            Rejected(() => MergeLogsExport.ParseMergeLog(log.Replace("Inserted Rows: 1", "Inserted Rows: -1"), null));
-            Rejected(() => MergeLogsExport.ParseMergeLog(log.Replace("Total Source Rows: 2", "Total Source Rows: 999999999999"), null));
-            passed("Workbook/custom export and merge-log import validate required data, selected columns and numeric log records without mutating inputs.");
+            passed("Workbook/custom export validates required data and selected columns without mutating inputs.");
         }
 
         private static void CheckWorkbookReader(Action<string> passed)

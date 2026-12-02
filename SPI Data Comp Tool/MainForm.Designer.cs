@@ -115,7 +115,7 @@
             // lbl_Subtitle
             //
             this.lbl_Subtitle.Name = "lbl_Subtitle";
-            this.lbl_Subtitle.Text = "Oracle, SQL Server and Excel — compare, export and merge logs";
+            this.lbl_Subtitle.Text = "Oracle, SQL Server and Excel — compare and export";
             this.lbl_Subtitle.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.lbl_Subtitle.AutoSize = true;
             this.lbl_Subtitle.Margin = new System.Windows.Forms.Padding(2, 0, 0, 0);

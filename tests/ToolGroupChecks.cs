@@ -22,7 +22,6 @@ namespace SPI_Data_Comp_Tool
                 { WorkspaceKind.DataReports, new Dictionary<string, Type>
                     {
                         { "reports.export", typeof(CompareModePage) },
-                        { "reports.logs", typeof(MergeLogsExport) },
                     }
                 },
             };

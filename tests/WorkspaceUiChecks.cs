@@ -22,7 +22,7 @@ namespace SPI_Data_Comp_Tool
             CheckRetiredWorkflowsAbsent();
             passed("Retired workflow routes, workspace categories and implementation types are absent from the application.");
             CheckCatalogAndRealPages();
-            passed("All 6 rail tasks open lazily in three groups; the 8 workflows behind the Compare and Export mode bars keep their types.");
+            passed("All 5 rail tasks open lazily in three groups; the 8 workflows behind the Compare and Export mode bars keep their types.");
             CheckCompareModes();
             passed("Each comparison and export workflow opens only through its task's mode bar; unavailable combinations are disabled and each list mode shows only its own tab.");
             CheckCompareModeLifecycle();
@@ -311,7 +311,7 @@ namespace SPI_Data_Comp_Tool
             string[] retiredRoutes = {
                 "analysis.gaps", "analysis.notes", "analysis.changes", "analysis.legacy",
                 "analysis.relationships", "analysis.extraction", "premerge.integrity",
-                "premerge.duplicates", "premerge.configuration", "scripts.generate", "scripts.execute"
+                "premerge.duplicates", "premerge.configuration", "scripts.generate", "scripts.execute", "reports.logs"
             };
             foreach (string route in retiredRoutes)
             {
@@ -325,7 +325,7 @@ namespace SPI_Data_Comp_Tool
                 "SPI_Spec_Note_Creation_Utility", "ExcelFileReadCustomControl",
                 "SPIDeltaChangeTrackerOptimised", "SPIDeltaChangeLegacyID", "SPI_FK_Extraction",
                 "Table_Extraction_After_Delta_Form", "PreMergingTool_Form", "Pre_Merging_Duplicacy_Form",
-                "Generate_IUD_Script_Form", "Execute_Excel_Scripts_Form"
+                "Generate_IUD_Script_Form", "Execute_Excel_Scripts_Form", "MergeLogsExport"
             };
             Assembly assembly = typeof(MainForm).Assembly;
             foreach (string name in retiredTypes)
@@ -362,7 +362,6 @@ namespace SPI_Data_Comp_Tool
                 { WorkspaceKind.DataReports, new Dictionary<string, Type>
                     {
                         { "reports.export", typeof(CompareModePage) },
-                        { "reports.logs", typeof(MergeLogsExport) },
                     }
                 },
                 { WorkspaceKind.Settings, new Dictionary<string, Type>
@@ -372,7 +371,7 @@ namespace SPI_Data_Comp_Tool
                     }
                 },
             };
-            Require(WorkspaceCatalog.Tasks.Count() == 6, "A supported task route was lost or duplicated.");
+            Require(WorkspaceCatalog.Tasks.Count() == 5, "A supported task route was lost or duplicated.");
             foreach (var group in expected)
             {
                 Require(WorkspaceCatalog.TasksFor(group.Key).Count() == group.Value.Count,

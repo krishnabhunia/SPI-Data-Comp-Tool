@@ -72,8 +72,8 @@ namespace SPI_Data_Comp_Tool
                     new Scenario { Name = "null profile entry", Path = nullEntry, Invalid = true },
                     new Scenario { Name = "locked profile", Path = locked, Invalid = true, Locked = true },
                 };
-                Require(WorkspaceCatalog.Tasks.Count == 6 && WorkspaceCatalog.Modes.Count == 8,
-                    "The startup matrix must cover the three other rail tasks and the eight modes of the Compare and Export tasks.");
+                Require(WorkspaceCatalog.Tasks.Count == 5 && WorkspaceCatalog.Modes.Count == 8,
+                    "The startup matrix must cover the two other rail tasks and the eight modes of the Compare and Export tasks.");
                 // The tasks with a mode bar are opened through each of their modes; the other rail tasks directly.
                 List<WorkspaceTask> routes = WorkspaceCatalog.Tasks.Where(item => !WorkspaceCatalog.ModeTasks.Contains(item.Key))
                     .Concat(WorkspaceCatalog.Modes).ToList();

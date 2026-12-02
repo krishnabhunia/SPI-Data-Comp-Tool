@@ -14,7 +14,7 @@ RETIRED_FILES = (
     "SPI_Spec_Note_Creation_Utility", "ExcelFileReadCustomControl",
     "SPIDeltaChangeTrackerOptimised", "SPIDeltaChangeLegacyID", "SPI FK Extraction",
     "Table Extraction After Delta", "PreMergingTool_Form", "Pre_Merging_Duplicacy_Form",
-    "Generate IUD Script Form", "Execute Excel Scripts Form",
+    "Generate IUD Script Form", "Execute Excel Scripts Form", "MergeLogsExport",
 )
 RETIRED_LAYOUTS = (
     "SPI_Spec_Note_Creation_Utility",
@@ -67,6 +67,8 @@ class RetiredWorkspaces(unittest.TestCase):
                 self.assertNotRegex(text, r"\bWorkspaceKind\.(?:Analysis|PreMerge|Scripts)\b")
                 self.assertNotRegex(text, r"\bbtn_Workspace(?:Analysis|PreMerge|Scripts)\b")
                 self.assertNotIn("SQL Scripts", text)
+                self.assertNotRegex(text, r"\breports\.logs\b")
+                self.assertNotRegex(text.lower(), r"merge[ _]?logs?")
 
     def test_shared_workbook_validation_remains_available_to_retained_tools(self):
         for name in ("CustomisedExcel.cs",):
@@ -82,19 +84,20 @@ class RetiredWorkspaces(unittest.TestCase):
         checks = (ROOT / "tests/WorkspaceUiChecks.cs").read_text()
         self.assertIn("CheckRetiredWorkflowsAbsent();", checks)
         self.assertIn('assembly.GetType("SPI_Data_Comp_Tool." + name, false) == null', checks)
-        for retired in ("scripts.generate", "scripts.execute", "Generate_IUD_Script_Form", "Execute_Excel_Scripts_Form"):
+        for retired in ("scripts.generate", "scripts.execute", "Generate_IUD_Script_Form", "Execute_Excel_Scripts_Form",
+                        "reports.logs", "MergeLogsExport"):
             self.assertIn('"' + retired + '"', checks)
         # The main window has no menu bar or tiles; the rail lists each supported route once and no retired one.
         self.assertIn("!AllControls(main).OfType<MenuStrip>().Any()", checks)
         self.assertIn("!AllControls(main).OfType<TileButton>().Any()", checks)
         self.assertIn('main.Controls.Find("task_" + route.Replace', checks)
         self.assertIn('main.Controls.Find("task_" + task.Key.Replace', checks)
-        # 6 rail tasks (CheckCatalogAndRealPages) + the 8 modes behind the Compare and Export tasks (CheckCompareModes)
+        # 5 rail tasks (CheckCatalogAndRealPages) + the 8 modes behind the Compare and Export tasks (CheckCompareModes)
         catalog = checks.split("private static void CheckCatalogAndRealPages()", 1)[1].split("private static void CheckCompareModes()", 1)[0]
         modes = checks.split("private static void CheckCompareModes()", 1)[1].split("private static void CheckCompareModeLifecycle()", 1)[0]
         routes = re.findall(r'\{ "((?:comparison|reports|settings)\.[^"]+)", typeof\(', catalog)
-        self.assertEqual(len(routes), 6)
-        self.assertEqual(len(set(routes)), 6)
+        self.assertEqual(len(routes), 5)
+        self.assertEqual(len(set(routes)), 5)
         mode_routes = re.findall(r'\{ "((?:comparison|reports)\.[^"]+)", typeof\(', modes)
         self.assertEqual(len(set(mode_routes)), 8)
         self.assertIn("workspace.OpenTask(route.Key);", checks)
