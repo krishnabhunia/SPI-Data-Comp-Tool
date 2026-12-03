@@ -56,8 +56,8 @@ class Themes(unittest.TestCase):
         self.assertIn("this.tlp_General.Controls.Add(this.gb_Theme, 0, 1);", designer)
         self.assertIn("this.tlp_Theme.Controls.Add(this.cb_Theme, 1, 0);", designer)
         self.assertIn("this.cb_Theme.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;", designer)
-        # General, Comparison rules, Updates and About; the theme lives in General, not in a tab of its own.
-        self.assertEqual(len(re.findall(r"this\.tabs_Settings\.Controls\.Add\(", designer)), 4)
+        # General, Comparison rules, Update, Downgrade and About; the theme lives in General, not in a tab of its own.
+        self.assertEqual(len(re.findall(r"this\.tabs_Settings\.Controls\.Add\(", designer)), 5)
         self.assertNotIn("tab_Theme", designer)
         settings = code("User_Settings.cs")
         self.assertIn("cb_Theme.Items.AddRange(UiTheme.All);", settings)

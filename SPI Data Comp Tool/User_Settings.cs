@@ -78,13 +78,20 @@ namespace SPI_Data_Comp_Tool
 
         public void ShowUpdates()
         {
-            tabs_Settings.SelectedTab = tab_Updates;
+            tabs_Settings.SelectedTab = tab_Update;
             updatesControl.FocusCheckButton();
+        }
+
+        public void ShowDowngrade()
+        {
+            tabs_Settings.SelectedTab = tab_Downgrade;
+            downgradeControl.FocusCheckButton();
         }
 
         private void UpdateAcceptButton()
         {
-            bool showingUpdates = tabs_Settings.SelectedTab == tab_Updates || tabs_Settings.SelectedTab == tab_About;
+            bool showingUpdates = tabs_Settings.SelectedTab == tab_Update || tabs_Settings.SelectedTab == tab_Downgrade ||
+                tabs_Settings.SelectedTab == tab_About;
             // Updates own their status and progress; do not waste their workspace on the rules log.
             gb_Logs.Visible = !showingUpdates;
             tlp_Root.RowStyles[1].SizeType = SizeType.Absolute;

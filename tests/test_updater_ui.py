@@ -16,8 +16,13 @@ def source(name):
 class UpdaterUiContracts(unittest.TestCase):
     def test_updates_reuses_settings_instead_of_another_form(self):
         designer = source("User_Settings.Designer.cs")
-        for tab in ("tab_General", "tab_Rules", "tab_Updates", "tab_About"):
-            self.assertIn(f"this.tabs_Settings.Controls.Add(this.{tab});", designer)
+        tabs = ("tab_General", "tab_Rules", "tab_Update", "tab_Downgrade", "tab_About")
+        positions = [designer.index(f"this.tabs_Settings.Controls.Add(this.{tab});") for tab in tabs]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("tab_Updates", designer)
+        # Update and Downgrade are two separate pipelines (UD1): two tabs of Settings, no new window.
+        self.assertIn("new SPI_Data_Comp_Tool.UpdatesControl(false);", designer)
+        self.assertIn("new SPI_Data_Comp_Tool.UpdatesControl(true);", designer)
         self.assertIn("internal sealed class UpdatesControl : UserControl", source("UpdatesControl.cs"))
         main = source("MainForm.cs")
         entry = main.split("internal User_Settings ShowUpdatesSettings()", 1)[1].split("protected override void OnFormClosing", 1)[0]
@@ -36,24 +41,33 @@ class UpdaterUiContracts(unittest.TestCase):
         self.assertNotIn("installer.InstallAndRestart(", ctor)
         settings = source("User_Settings.cs")
         navigation = settings.split("public void ShowUpdates()", 1)[1].split("private void UpdateAcceptButton", 1)[0]
-        self.assertIn("FocusCheckButton()", navigation)
+        self.assertEqual(navigation.count("FocusCheckButton()"), 2)
+        self.assertIn("tab_Downgrade", settings.split("private void UpdateAcceptButton", 1)[1].split("AcceptButton =", 1)[0])
         self.assertNotIn("CheckForUpdatesAsync()", navigation)
         self.assertIn("gb_Logs.Visible = !showingUpdates", settings)
         self.assertIn("AcceptButton = !showingUpdates && tabs_Settings.SelectedTab == tab_Rules ? btn_ImportRules : null;", settings)
 
-    def test_explicit_filters_and_numeric_sorting(self):
+    def test_separate_sides_exact_filters_and_numeric_sorting(self):
         ui = source("UpdatesControl.cs")
-        self.assertIn("UpdateChannel.Normal", ui)
-        self.assertIn('"Normal / stable", "Beta", "All releases"', ui)
+        rules = source("VersionWindows.cs")
+        self.assertIn('UpdateFilters = { "All", "New Release", "Beta Updates" }', rules)
+        self.assertIn('DowngradeFilters = { "All Older Version", "Old Beta Version", "Old Release Version" }', rules)
+        self.assertIn("r.Version.CompareTo(current) < 0 : r.Version.CompareTo(current) > 0", rules)
+        self.assertIn("OrderByDescending(r => r.Version", rules)
         self.assertIn("release.IsCompatible(installer.Installation.Kind, is64BitOperatingSystem)", ui)
-        self.assertIn("right.Version.CompareTo(left.Version)", ui)
-        self.assertIn('labels.Add("Current")', ui)
-        self.assertIn('labels.Add("Latest normal")', ui)
+        self.assertIn("VersionWindows.Side(compatible, currentVersion, older)", ui)
+        self.assertIn("VersionWindows.Apply(available, older, filter)", ui)
+        self.assertIn('labels.Add("Latest release")', ui)
         self.assertIn('labels.Add("Latest beta")', ui)
         self.assertIn('this.currentVersion == null ? "Manual / unrecognised build"', ui)
+        self.assertNotIn("cb_UpdateChannel", ui)
+        # Approved UD1: the newest installable release is selected for you after a check.
         listing = ui.split("private void PopulateReleases()", 1)[1].split("private void SelectionChanged", 1)[0]
-        self.assertIn("releases.SelectedIndices.Clear()", listing)
-        self.assertNotRegex(listing, r"\.Selected\s*=\s*true")
+        self.assertIn("VersionWindows.Preselect(shown, keep)", listing)
+        self.assertIn("shown.FirstOrDefault(r => !r.Version.IsBeta) ?? shown[0]", rules)
+        # Only the Update tab remembers its filter, in the old channel setting.
+        self.assertIn("this.persistPreferences = persistPreferences && !older;", ui)
+        self.assertIn("UpdatePreferences.Channel = VersionWindows.ChannelFromFilter(chosen);", ui)
 
     def test_install_requires_matching_verified_selection_and_confirmation(self):
         ui = source("UpdatesControl.cs")
@@ -65,8 +79,13 @@ class UpdaterUiContracts(unittest.TestCase):
         install = ui.split("internal void InstallSelected()", 1)[1].split("private void UpdateButtons()", 1)[0]
         self.assertIn("!DownloadMatchesSelection()", install)
         self.assertIn("MessageBoxDefaultButton.Button2", install)
-        self.assertLess(install.index("if (!confirmed)"), install.index("installer.InstallAndRestart"))
-        self.assertGreaterEqual(install.count("installer.CanInstall(out reason)"), 2)
+        # A release update asks nothing; a beta update and every downgrade ask before anything is replaced.
+        self.assertIn("return older || (release != null && release.Version != null && release.Version.IsBeta);", source("VersionWindows.cs"))
+        quiet, asked = install.split("string direction =", 1)
+        self.assertIn("if (!VersionWindows.Asks(selected, older))", quiet)
+        self.assertLess(quiet.index("installer.CanInstall(out reason)"), quiet.index("installer.InstallAndRestart"))
+        self.assertLess(asked.index("if (!confirmed)"), asked.index("installer.InstallAndRestart"))
+        self.assertGreaterEqual(install.count("installer.CanInstall(out reason)"), 3)
         for phrase in ("DOWNGRADE", "reinstalls", "unsigned", "UAC", "close other tools"):
             self.assertIn(phrase, install)
         self.assertIn("handingOff = true;", install)

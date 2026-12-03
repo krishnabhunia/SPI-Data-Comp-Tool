@@ -2,7 +2,7 @@
 
 ## First upgrade
 
-Older versions do not have an update page. Install the first updater-enabled release manually from this repository's **Releases** page once. In the workspace interface, open **Settings > Preferences, rules & updates > Updates**, or **Help > Check for updates**. Both routes activate the same preferences task and its Updates tab, alongside General and Comparison rules; no extra update form is opened. Earlier updater-enabled builds use **File > User Settings > Updates**.
+Older versions do not have an update page. Install the first updater-enabled release manually from this repository's **Releases** page once. In the workspace interface, open **Settings > Preferences, rules & updates**, then the **Update** or **Downgrade** tab, alongside General and Comparison rules; no extra update form is opened. (Before UD1 this was a single **Updates** tab; before the rail redesign also **Help > Check for updates**.) Earlier updater-enabled builds use **File > User Settings > Updates**.
 
 ## Upgrading from the earlier updater
 
@@ -12,13 +12,24 @@ When the new per-install preference snapshot does not exist, the old `%AppData%\
 
 The installer still accepts the earlier updater's `/RELAUNCH=1` request for backward compatibility. The current helper does not request that installer launch: it verifies the installed executable first, then restarts SPI itself.
 
+## Update and Downgrade are two tabs (UD1)
+
+Settings has two separate tabs, **Update** and **Downgrade** (design UD1, approved 3 Dec 2026). Neither opens a new window.
+
+| SrNo. | Tab | Lists | Filters | Question before installing |
+|---|---|---|---|---|
+| 1 | Update | Only versions newer than the running one | **All** · **New Release** · **Beta Updates** | None for a release; one question for a beta |
+| 2 | Downgrade | Only versions older than the running one | **All Older Version** · **Old Beta Version** · **Old Release Version** | Always |
+
+The running version is in neither list. A build whose version is not a published one (a manual build) lists every version in Update and none in Downgrade. The Update tab remembers its filter per installation in the old channel setting (**Normal** = New Release, **Beta** = Beta Updates, **All** = All); Downgrade always opens on **All Older Version**. SPI has no automatic update checks, so nothing needs pausing after a downgrade.
+
 ## Choose the version yourself
 
-1. Select **Normal / stable**, **Beta**, or **All releases**. Normal is the default; the filter is remembered per installation.
-2. Select **Check for updates**. The application does not check on startup or merely when you open Settings.
-3. Select an exact version. The list shows its channel, publication date, current/latest labels and release notes. No version is selected automatically.
+1. In **Update** or **Downgrade**, choose a filter.
+2. Select **Check for updates** (Downgrade: **Check for older versions**). The application does not check on startup or merely when you open Settings.
+3. The newest release in the list is selected for you (if the list has no release, its newest line); select another line to change it. The list shows the channel, publication date, latest/earlier-beta labels and release notes.
 4. Select **Download selected**. You can cancel the operation. A complete, matching SHA-256 checksum is required before installation becomes available: from 4.6.0 the release has one file, the zip, checked against the SHA-256 digest GitHub publishes for it; older releases are checked against their `.zip.sha256` file.
-5. Save your work, close all data workspaces and the **Connection profiles** task, and close other copies of SPI. The Settings workspace may remain open with only its preferences task loaded. Select **Install & restart**, read the selected-version confirmation and approve it. Downgrades and reinstalling the current version are explicitly identified.
+5. Save your work, close all data workspaces and the **Connection profiles** task, and close other copies of SPI. The Settings workspace may remain open with only its preferences task loaded. Select **Install & restart** (Downgrade: **Downgrade & restart**). A release update starts at once; a beta update and every downgrade show the selected-version confirmation first, and downgrades are explicitly identified.
 
 Only published releases with compatible assets from `krishnabhunia/SPI-Data-Comp-Tool` are shown. Drafts, manual builds, missing-asset releases and unrecognised/four-part version tags are excluded. `2.6.0` ranks above `2.6.0-beta002`, which ranks above `2.6.0-beta001`; version comparison is numeric, not alphabetical. The current application version comes from build metadata, not the executable filename.
 
@@ -47,7 +58,7 @@ The updater preserves only these application preferences:
 - The connection-profile file **path**, `ProfilePathUser`.
 - The comparison-rules file **path**, `RuleFilePath`.
 - The two Excel-export options, `EPPlus_Excel_Save` and `XL_Excel_Save`.
-- The Normal/Beta/All update filter.
+- The Update tab's filter (stored as the Normal/Beta/All setting).
 
 It does not back up connection-profile contents, database passwords, workbooks, unsaved results or database contents. Back up those separately as appropriate. Preferences use an atomic, per-installation cache under `%LocalAppData%\SPI Data Comp Tool\Updates`. A bounded settings bridge copies the four known application preferences to the selected version's `user.config` location, including when returning to older versions that predate the updater. Unknown settings are not imported from a backup, and existing unrelated settings are preserved. Invalid settings paths or malformed configuration stop the update rather than silently resetting preferences.
 

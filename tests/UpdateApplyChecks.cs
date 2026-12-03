@@ -474,7 +474,7 @@ namespace SPI_Data_Comp_Tool
             {
                 File.WriteAllText(legacy, invalid);
                 Require(UpdatePreferences.ResolveInitialChannel(canonical, legacy, out warning) == UpdateChannel.Normal &&
-                    warning.Contains("Normal") && warning.Contains("Updates"), "Invalid previous preferences did not report a safe fallback.");
+                    warning.Contains("Normal") && warning.Contains("Settings > Update"), "Invalid previous preferences did not report a safe fallback.");
                 Require(File.ReadAllText(legacy) == invalid && !File.Exists(canonical),
                     "Rejecting previous preferences modified their source or created an implicit snapshot.");
             }
