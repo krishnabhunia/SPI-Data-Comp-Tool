@@ -338,14 +338,14 @@
             this.tab_Downgrade.Text = "Downgrade";
             this.tab_Downgrade.Controls.Add(this.downgradeControl);
             this.tab_Downgrade.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.tab_Downgrade.TabIndex = 24;
+            this.tab_Downgrade.TabIndex = 23;
             // 
             // downgradeControl
             // 
             this.downgradeControl.Name = "downgradeControl";
             this.downgradeControl.Dock = System.Windows.Forms.DockStyle.Fill;
             this.downgradeControl.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.downgradeControl.TabIndex = 25;
+            this.downgradeControl.TabIndex = 24;
             // 
             // tab_About
             // 
@@ -353,14 +353,14 @@
             this.tab_About.Text = "About";
             this.tab_About.Controls.Add(this.pnl_About);
             this.tab_About.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.tab_About.TabIndex = 23;
+            this.tab_About.TabIndex = 25;
             // 
             // pnl_About
             // 
             this.pnl_About.Name = "pnl_About";
             this.pnl_About.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnl_About.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.pnl_About.TabIndex = 24;
+            this.pnl_About.TabIndex = 26;
             // 
             // gb_Logs
             // 
@@ -370,7 +370,7 @@
             this.gb_Logs.Controls.Add(this.tlp_Logs);
             this.gb_Logs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.gb_Logs.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.gb_Logs.TabIndex = 25;
+            this.gb_Logs.TabIndex = 27;
             // 
             // tlp_Logs
             // 
@@ -387,7 +387,7 @@
             this.tlp_Logs.Controls.Add(this.lbl_Progress, 1, 1);
             this.tlp_Logs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Logs.AutoSize = false;
-            this.tlp_Logs.TabIndex = 26;
+            this.tlp_Logs.TabIndex = 28;
             // 
             // rtb_Log
             // 
@@ -397,7 +397,7 @@
             this.rtb_Log.Text = "";
             this.rtb_Log.Dock = System.Windows.Forms.DockStyle.Fill;
             this.rtb_Log.Margin = new System.Windows.Forms.Padding(0, 0, 0, 8);
-            this.rtb_Log.TabIndex = 27;
+            this.rtb_Log.TabIndex = 29;
             // 
             // btn_ClearLogs
             // 
@@ -408,7 +408,7 @@
             this.btn_ClearLogs.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.btn_ClearLogs.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
             this.btn_ClearLogs.Size = new System.Drawing.Size(110, 30);
-            this.btn_ClearLogs.TabIndex = 28;
+            this.btn_ClearLogs.TabIndex = 30;
             // 
             // lbl_Progress
             // 
@@ -417,7 +417,7 @@
             this.lbl_Progress.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.lbl_Progress.AutoSize = true;
             this.lbl_Progress.Margin = new System.Windows.Forms.Padding(12, 0, 0, 0);
-            this.lbl_Progress.TabIndex = 29;
+            this.lbl_Progress.TabIndex = 31;
             // 
             // User_Settings
             // 
@@ -468,6 +468,10 @@
 
         #endregion
 
+        private System.Windows.Forms.TabPage tab_Update;
+        private System.Windows.Forms.TabPage tab_Downgrade;
+        private SPI_Data_Comp_Tool.UpdatesControl downgradeControl;
+
         private System.Windows.Forms.TabPage tab_About;
         private System.Windows.Forms.Panel pnl_About;
 
@@ -478,11 +482,7 @@
         private System.Windows.Forms.ComboBox cb_Theme;
         private SPI_Data_Comp_Tool.ThemeSwatch swatch_Theme;
         private System.Windows.Forms.Label lbl_ThemeHelp;
-
-        private System.Windows.Forms.TabPage tab_Update;
         private SPI_Data_Comp_Tool.UpdatesControl updatesControl;
-        private System.Windows.Forms.TabPage tab_Downgrade;
-        private SPI_Data_Comp_Tool.UpdatesControl downgradeControl;
 
         private System.Windows.Forms.TabControl tabs_Settings;
         private System.Windows.Forms.TabPage tab_General;

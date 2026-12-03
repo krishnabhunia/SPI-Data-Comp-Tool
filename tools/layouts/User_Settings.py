@@ -1,4 +1,4 @@
-"""One settings page for output preferences, comparison rules, explicit updates and About.
+"""One settings page for output preferences, comparison rules, explicit Update and Downgrade, and About.
 
 No Close button of its own: like every task, it closes with the window's "Close task" button."""
 from layout_gen import C, T, F, G, TABS
@@ -12,7 +12,8 @@ MINIMUM = (760, 600)
 TEXTS = {
     "tab_General": "General",
     "tab_Rules": "Comparison rules",
-    "tab_Updates": "Updates",
+    "tab_Update": "Update",
+    "tab_Downgrade": "Downgrade",
     "tab_About": "About",
     "gb_SaveExcel": "Save Excel files with",
     "gb_Theme": "Colour theme",
@@ -29,7 +30,8 @@ TEXTS = {
     "lbl_Progress": "",
 }
 
-DROP = ["btn_Close", "flp_SettingsActions"]   # one way to close a task: "Close task" at the bottom of the window
+DROP = ["btn_Close", "flp_SettingsActions",   # one way to close a task: "Close task" at the bottom of the window
+        "tab_Updates"]                         # split into tab_Update and tab_Downgrade (UD1)
 
 PROPS = {
     "cb_Theme": {"DropDownStyle": "System.Windows.Forms.ComboBoxStyle.DropDownList", "AccessibleName": '"Colour theme"'},
@@ -65,8 +67,11 @@ LAYOUT = T("tlp_Root", cols=["100%"], rows=["100%", "140"], cells=[
                 (C("btn_ImportRules", new="Button", size=(136, 32), anchor="Left", margin=(0, 10, 0, 6)), 0, 2, 2),
                 (C("lbl_RulesStatus", new="Label", dock="Fill", margin=0), 0, 3, 2),
             ])),
-        G("tab_Updates", new="TabPage", child=C("updatesControl", new="SPI_Data_Comp_Tool.UpdatesControl",
-            dock="Fill", margin=0)),
+        # Update and Downgrade are two separate pipelines (design UD1): newer versions only, older versions only.
+        G("tab_Update", new="TabPage", child=C("updatesControl", new="SPI_Data_Comp_Tool.UpdatesControl",
+            args="false", dock="Fill", margin=0)),
+        G("tab_Downgrade", new="TabPage", child=C("downgradeControl", new="SPI_Data_Comp_Tool.UpdatesControl",
+            args="true", dock="Fill", margin=0)),
         # the only About page: the main window has no Help menu (AboutBox1 is embedded here at run time)
         G("tab_About", new="TabPage", child=C("pnl_About", new="Panel", dock="Fill", margin=0)),
     ]), 0, 0),
