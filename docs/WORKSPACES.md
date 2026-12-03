@@ -41,7 +41,7 @@ The choice remains in `%AppData%\SPI Data Comparison Tool\theme.txt`, outside th
 | `comparison.batch-folders` (mode: Values · Two folders) | `Compare_Multiples_List_Tables_Forms` | Workbook folders by value; only its Excel folders tab; reads no connection profiles. |
 | `reports.export` | `CompareModePage` | Rail task **Export**; its mode bar shows `reports.database` or `reports.excel`. |
 | `reports.database` (mode: From a database) | `SQL_DB_To_Excel` | Selected database-table exports. |
-| `reports.excel` (mode: From a workbook) | `CustomisedExcel` | Column projection from the first input worksheet. |
+| `reports.excel` (mode: From a workbook) | `CustomisedExcel` | Any sheet and header row; chosen columns (Find, Select all, Clear, sheet or ticked order); all rows, top N rows or top N % (rounded up); preview of the first 5 rows; saved to a new `.xlsx` with or without cell formatting. Engine: `WorkbookExport`. |
 | `settings.preferences` | `User_Settings` | Existing General, Comparison rules and Updates tabs. |
 | `settings.profiles` | `UserProfileForm` | Real profile management with existing save/cancel safeguards. |
 

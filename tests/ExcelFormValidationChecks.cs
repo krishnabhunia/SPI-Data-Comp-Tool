@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.IO;
 using System.Linq;
@@ -168,19 +168,123 @@ namespace SPI_Data_Comp_Tool
 
         private static void CheckUtilities(Action<string> passed)
         {
-            using (var customised = new CustomisedExcel())
-            using (var data = new DataSet())
+            string folder = Path.Combine(Path.GetTempPath(), "spi-workbook-export-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            string source = Path.Combine(folder, "source.xlsx");
+            try
             {
-                Rejected(() => FormValidation.ValidateWorkbook(data, customised));
-                Rejected(customised.ValidateExportInput);
-                data.Tables.Add(Example("Input"));
-                FormValidation.ValidateWorkbook(data, customised);
-                Set(customised, "dsCustomisedExcel", data);
-                Rejected(customised.ValidateExportInput);
-                Find<CheckedListBox>(customised, "checkedListBox1").Items.Add("Value", true);
-                customised.ValidateExportInput();
+                ExcelPackage.LicenseContext = LicenseContext.Commercial;
+                using (var package = new ExcelPackage())
+                {
+                    var notes = package.Workbook.Worksheets.Add("Notes");
+                    notes.Cells[1, 1].Value = "Only a note";
+                    var sheet = package.Workbook.Worksheets.Add("Trades");
+                    sheet.Cells[1, 1].Value = "Report title";
+                    string[] headers = { "Id", "Date", "", "Amount", "Id", "Total" };
+                    for (int c = 0; c < headers.Length; c++) sheet.Cells[2, c + 1].Value = headers[c];
+                    for (int r = 3; r <= 22; r++)
+                    {
+                        sheet.Cells[r, 1].Value = "T" + r;
+                        sheet.Cells[r, 2].Value = new DateTime(2026, 11, r);
+                        sheet.Cells[r, 2].Style.Numberformat.Format = "dd-mmm-yyyy";
+                        sheet.Cells[r, 3].Value = r;
+                        sheet.Cells[r, 4].Value = r * 100.25;
+                        sheet.Cells[r, 5].Value = "x";
+                        sheet.Cells[r, 6].Formula = "D" + r + "*2";
+                    }
+                    sheet.Cells[3, 4].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    sheet.Cells[3, 4].Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.Yellow);
+                    sheet.Column(4).Width = 33;
+                    sheet.Cells[30, 1, 35, 4].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;   // formatting only
+                    sheet.Cells[30, 1, 35, 4].Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.Red);
+                    sheet.Calculate();
+                    package.SaveAs(new FileInfo(source));
+                }
+                byte[] before = File.ReadAllBytes(source);
+
+                // row limits (R1)
+                Require(WorkbookExport.RowsToKeep(RowLimit.TopPercent, 10, 21050) == 2105, "10% of 21,050 rows must be 2,105.");
+                Require(WorkbookExport.RowsToKeep(RowLimit.TopPercent, 1, 10) == 1, "A percentage must round up to at least one row.");
+                Require(WorkbookExport.RowsToKeep(RowLimit.TopPercent, 15, 10) == 2, "15% of 10 rows must round up to 2.");
+                Require(WorkbookExport.RowsToKeep(RowLimit.AllRows, 0, 10) == 10 && WorkbookExport.RowsToKeep(RowLimit.TopRows, 3, 10) == 3,
+                    "All rows and top N rows must keep the expected rows.");
+                Require(WorkbookExport.LimitProblem(RowLimit.TopRows, "0", 10, "Trades") != null
+                    && WorkbookExport.LimitProblem(RowLimit.TopRows, "11", 10, "Trades") != null
+                    && WorkbookExport.LimitProblem(RowLimit.TopRows, "2.5", 10, "Trades") != null
+                    && WorkbookExport.LimitProblem(RowLimit.TopPercent, "101", 10, "Trades") != null
+                    && WorkbookExport.LimitProblem(RowLimit.TopRows, "10", 10, "Trades") == null
+                    && WorkbookExport.LimitProblem(RowLimit.TopPercent, "100", 10, "Trades") == null,
+                    "Row limits outside 1 to the row count (or 1 to 100%) must be refused.");
+
+                using (var opened = WorkbookExport.Open(source))
+                {
+                    Require(opened.SheetNames.SequenceEqual(new[] { "Notes", "Trades" }), "Every sheet must be listed, in workbook order.");
+                    SheetLayout layout = opened.Layout("Trades", 2);
+                    Require(layout.DataRows == 20, "Empty, formatted rows at the end must not be counted as data rows.");
+                    Require(layout.Columns.Select(c => c.Name).SequenceEqual(new[] { "Id", "Date", "Column C", "Amount", "Id (2)", "Total" }),
+                        "Blank and repeated headers must get unique names.");
+                    var plan = new ExportPlan
+                    {
+                        Sheet = "Trades", HeaderRow = 2, Rows = WorkbookExport.RowsToKeep(RowLimit.TopPercent, 25, layout.DataRows),
+                        Columns = new[] { layout.Columns[3], layout.Columns[0], layout.Columns[1], layout.Columns[5] }, TargetSheet = "Top quarter"
+                    };
+                    DataTable preview = opened.Preview(plan);
+                    Require(preview.Rows.Count == 5 && preview.Columns[0].ColumnName == "SrNo." && Convert.ToString(preview.Rows[0][2]) == "T3"
+                        && Convert.ToString(preview.Rows[0][3]) == "03-Nov-2026", "The preview must show the first rows as they will be saved.");
+                    string kept = Path.Combine(folder, "kept.xlsx"), plain = Path.Combine(folder, "plain.xlsx");
+                    opened.Save(kept, plan);
+                    plan.KeepFormatting = false;
+                    opened.Save(plain, plan);
+                    foreach (string output in new[] { kept, plain })
+                        using (var check = new ExcelPackage(new FileInfo(output)))
+                        {
+                            var sheet = check.Workbook.Worksheets.Single();
+                            Require(sheet.Name == "Top quarter" && sheet.Dimension.End.Row == 6 && sheet.Dimension.End.Column == 4,
+                                "The new workbook must hold the header and the 5 rows (25% of 20) of the 4 chosen columns.");
+                            Require(sheet.Cells[1, 1].Text == "Amount" && sheet.Cells[1, 2].Text == "Id" && sheet.Cells[2, 2].Text == "T3"
+                                && sheet.Cells[2, 3].Text == "03-Nov-2026", "Columns must be saved in the chosen order with readable dates.");
+                            Require(string.IsNullOrEmpty(sheet.Cells[2, 4].Formula) && Convert.ToDouble(sheet.Cells[2, 4].Value) == 601.5,
+                                "Formulas must be saved as their calculated values.");
+                            bool filled = sheet.Cells[2, 1].Style.Fill.BackgroundColor.Rgb == "FFFFFF00";
+                            Require(filled == (output == kept), "Keep formatting must copy fills only when it is ticked.");
+                            if (output == kept) Require(Math.Abs(sheet.Column(1).Width - 33) < 0.01, "Keep formatting must copy column widths.");
+                        }
+                }
+                Require(File.ReadAllBytes(source).SequenceEqual(before), "The source workbook must never be changed.");
+
+                using (var customised = new CustomisedExcel())
+                {
+                    Rejected(customised.ValidateExportInput);
+                    WorkbookExport opened = WorkbookExport.Open(source);
+                    customised.ShowWorkbook(opened, CustomisedExcel.FirstLayouts(opened));
+                    Require(customised.CurrentLayout != null && customised.CurrentLayout.Sheet == "Trades",
+                        "The first sheet that holds data must be chosen when a workbook is read.");
+                    Rejected(customised.ValidateExportInput);                       // no column ticked
+                    var columns = Find<CheckedListBox>(customised, "checkedListBox1");
+                    columns.SetItemChecked(0, true);
+                    customised.ValidateExportInput();
+                    Find<RadioButton>(customised, "rb_TopPercent").Checked = true;
+                    Find<TextBox>(customised, "txt_TopPercent").Text = "0";
+                    Rejected(customised.ValidateExportInput);
+                    Find<TextBox>(customised, "txt_TopPercent").Text = "50";
+                    customised.ValidateExportInput();
+                    Require(customised.CurrentPlan().Rows == 11, "50% of the 21 data rows below header row 1 must round up to 11 rows.");
+                    Find<TextBox>(customised, "txt_TargetSheet").Text = "bad:name";
+                    Rejected(customised.ValidateExportInput);
+                    Find<TextBox>(customised, "txt_TargetSheet").Text = "Good";
+                    Find<TextBox>(customised, "txt_Output").Text = source;
+                    Rejected(() => customised.ValidateOutput());                     // never overwrite the source
+                    Find<TextBox>(customised, "txt_Output").Text = Path.Combine(folder, "out.xlsx");
+                    customised.ValidateOutput();
+                    Find<TextBox>(customised, "txt_FindColumn").Text = "zzz";
+                    Require(columns.Items.Count == 0 && customised.SelectedColumns().Count == 1, "Find must narrow the list without losing ticks.");
+                }
             }
-            passed("Workbook/custom export validates required data and selected columns without mutating inputs.");
+            finally
+            {
+                try { Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            passed("Export from a workbook lists every sheet, counts data rows, keeps top N / top N % rows, previews them, saves values with or without formatting and never changes the source.");
         }
 
         private static void CheckWorkbookReader(Action<string> passed)

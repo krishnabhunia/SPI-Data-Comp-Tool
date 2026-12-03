@@ -107,13 +107,13 @@ Five retained tasks show a step strip above their controls. A step remains locke
 | Database comparison | Source connection → Target connection → Tables (one **Load table lists** button fills both pickers) → Load → Reference key → Columns → Compare. The one Compare button prepares and checks the mapping first (there is no separate Set button). |
 | Batch comparison | Connections on the Databases tab, or Source folder → Target folder on the Excel folders tab; then Table list → Output folder → Compare. |
 | Export › From a database | Connection → Load tables → Tables → Export. |
-| Export › From a workbook | Workbook → Columns → Create. |
+| Export › From a workbook | Workbook (file, sheet, header row) → Columns → Rows (all, top N or top N %, with a preview of the first 5) → Save. |
 
 Changing an earlier input locks dependent steps again. Database and Excel comparison restore checked keys and columns after reloading when the same names still exist, but require validation again. Their advanced-mapping modes continue in a separate mapping page after loading; the ordinary key/column steps do not apply to that mode. The step strip does not replace action-time validation.
 
 `StepFlow` prevents page code from enabling a locked control and disables registered step controls while the page reports a busy operation or a registered background worker runs. Input/profile notifications schedule readiness after the current UI event, so partially applied profiles and checked-list events are not evaluated inline. Constructor notifications wait for a live window handle; handle recreation reschedules the work, disposal suppresses callbacks, and worker requests return to the UI thread.
 
-Excel column selection has no generated layout, so `StepStrip.Attach` places its existing controls in a filling panel beneath the strip while retaining their positions and anchors. The `--check-steps` runner (`tests/StepChecks.cs`) checks step order, locks, input changes and strip colours in all four themes using synthetic inputs. Its shown-window checks exercise real text, checked-list and profile-selection events without a manual refresh masking broken event wiring; lifecycle checks include handle recreation and disposal.
+Export › From a workbook is built in code and adds its own strip above a scrolling page of cards. `StepStrip.Attach` remains for a window without a generated layout: it places the existing controls in a filling panel beneath the strip while retaining their positions and anchors. The `--check-steps` runner (`tests/StepChecks.cs`) checks step order, locks, input changes and strip colours in all four themes using synthetic inputs. Its shown-window checks exercise real text, checked-list and profile-selection events without a manual refresh masking broken event wiring; lifecycle checks include handle recreation and disposal.
 
 ### Current workflow hosting
 

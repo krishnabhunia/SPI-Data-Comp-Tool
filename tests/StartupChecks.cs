@@ -268,7 +268,7 @@ namespace SPI_Data_Comp_Tool
             else if (page is SQL_DB_To_Excel)
                 Fields(page, "common_Data", "ds", "dt", "dt_sql", "dt_oracle", "lstTableDetails", "steps");
             else if (page is CustomisedExcel)
-                Fields(page, "common_Data", "dsCustomisedExcel", "openFileDialogData", "steps");
+                Fields(page, "worker", "steps", "tickOrder");
             else if (page is Excel_Excel_Comparison)
                 Fields(page, "common_Data", "ds", "dsRules", "dsUnmatched", "firstExcelData", "secondExcelData", "steps");
             else if (page is UserProfileForm)

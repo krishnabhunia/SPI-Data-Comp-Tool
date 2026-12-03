@@ -52,7 +52,7 @@ namespace SPI_Data_Comp_Tool
                 WorkspaceKind.Comparison, () => new Compare_Multiples_List_Tables_Forms(false)),
             new WorkspaceTask("reports.database", "From a database", "Export selected database tables with the existing output options.",
                 WorkspaceKind.DataReports, () => new SQL_DB_To_Excel()),
-            new WorkspaceTask("reports.excel", "From a workbook", "Choose columns from the first worksheet and export a customised workbook.",
+            new WorkspaceTask("reports.excel", "From a workbook", "Choose a sheet, its columns and the top rows (all, top N or top N %) and save them to a new workbook.",
                 WorkspaceKind.DataReports, () => new CustomisedExcel()),
         });
 

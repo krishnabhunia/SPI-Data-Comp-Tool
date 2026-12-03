@@ -74,10 +74,11 @@ class RetiredWorkspaces(unittest.TestCase):
         for name in ("CustomisedExcel.cs",):
             with self.subTest(form=name):
                 text = (APP / name).read_text(encoding="utf-8-sig")
-                self.assertIn("FormValidation.ValidateWorkbook(", text)
+                self.assertIn("FormValidation.ReadableFile(", text)
+                self.assertIn("internal void ValidateExportInput()", text)
                 self.assertNotIn("ExcelFileReadCustomControl", text)
         checks = (ROOT / "tests/ExcelFormValidationChecks.cs").read_text()
-        self.assertIn("Rejected(() => FormValidation.ValidateWorkbook(data, customised))", checks)
+        self.assertIn("Rejected(customised.ValidateExportInput)", checks)
         self.assertIn("CheckWorkbookReader(passed);", checks)
 
     def test_windows_gate_checks_compiled_absence_and_every_supported_route(self):
