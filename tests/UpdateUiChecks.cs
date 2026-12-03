@@ -220,8 +220,8 @@ namespace SPI_Data_Comp_Tool
                     Find<Button>(updates, "btn_DownloadUpdate").Enabled && !Find<Button>(updates, "btn_InstallUpdate").Enabled &&
                     installer.Installs == 0 && feed.Downloads == 0,
                     "The newest release was not selected for you, or the check downloaded or installed something.");
-                Require(Find<Label>(updates, "lbl_UpdateStatus").Text.StartsWith("v10.0.0 selected", StringComparison.Ordinal),
-                    "The status does not name the selected version.");
+                Require(Find<Label>(updates, "lbl_UpdateStatus").Text == "4 newer versions listed. v10.0.0 is selected: download it, then select Install & restart.",
+                    "The status does not name the selected version: " + Find<Label>(updates, "lbl_UpdateStatus").Text);
                 updates.SelectRelease("v2.10.0");
                 updates.Filter = 1;
                 Require(list.Items.Count == 2 && list.Items[0].Text == "v10.0.0" && list.Items[1].Text == "v2.10.0" &&
@@ -255,8 +255,8 @@ namespace SPI_Data_Comp_Tool
                     downgrade.SelectedRelease.Tag == "v2.9.0" &&
                     list.Items.Cast<ListViewItem>().All(item => !item.SubItems[3].Text.Contains("Latest")),
                     "Downgrade must list only older versions, select the newest older release and never call one Latest.");
-                Require(Find<Label>(downgrade, "lbl_UpdateStatus").Text.Contains("going back"),
-                    "The Downgrade status does not say the version is an older one.");
+                Require(Find<Label>(downgrade, "lbl_UpdateStatus").Text == "3 older versions listed. v2.9.0 is selected: download it, then select Downgrade & restart.",
+                    "The Downgrade status does not name the older version: " + Find<Label>(downgrade, "lbl_UpdateStatus").Text);
                 downgrade.Filter = 1;
                 Require(list.Items.Count == 2 && list.Items.Cast<ListViewItem>().All(item => item.Text.Contains("-beta")),
                     "Old Beta Version lists releases.");

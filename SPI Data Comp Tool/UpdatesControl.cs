@@ -328,7 +328,7 @@ namespace SPI_Data_Comp_Tool
         {
             SetStatus(releases.Items.Count == 0
                 ? VersionWindows.Empty(older, filter, currentVersion != null)
-                : VersionWindows.Status(older, releases.Items.Count));
+                : VersionWindows.Status(older, releases.Items.Count, SelectedRelease));
         }
 
         private void ShowUnverifiedOutcome(string message, string progressMessage)

@@ -104,13 +104,15 @@ namespace SPI_Data_Comp_Tool
                 : "SPI Data Comp Tool is up to date. There is no newer version.";
         }
 
-        /// <summary>The line under a filled list.</summary>
-        internal static string Status(bool older, int count)
+        /// <summary>The line under a filled list, naming the line that is selected (after a check, the one chosen for you).</summary>
+        internal static string Status(bool older, int count, UpdateRelease selected)
         {
-            return count.ToString(CultureInfo.InvariantCulture) + (older ? " older" : " newer") + (count == 1 ? " version" : " versions") +
-                " listed. " + (older
-                    ? "Choose one, download it, then select Downgrade & restart."
-                    : "Choose one, download it, then select Install & restart.");
+            string listed = count.ToString(CultureInfo.InvariantCulture) + (older ? " older" : " newer") +
+                (count == 1 ? " version" : " versions") + " listed. ";
+            string action = older ? "Downgrade & restart" : "Install & restart";
+            return selected == null || selected.Version == null
+                ? listed + "Choose one, download it, then select " + action + "."
+                : listed + "v" + selected.Version + " is selected: download it, then select " + action + ".";
         }
     }
 }
