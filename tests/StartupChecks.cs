@@ -72,8 +72,8 @@ namespace SPI_Data_Comp_Tool
                     new Scenario { Name = "null profile entry", Path = nullEntry, Invalid = true },
                     new Scenario { Name = "locked profile", Path = locked, Invalid = true, Locked = true },
                 };
-                Require(WorkspaceCatalog.Tasks.Count == 6 && WorkspaceCatalog.Modes.Count == 8,
-                    "The startup matrix must cover the three other rail tasks and the eight modes of the Compare and Export tasks.");
+                Require(WorkspaceCatalog.Tasks.Count == 5 && WorkspaceCatalog.Modes.Count == 8,
+                    "The startup matrix must cover the two other rail tasks and the eight modes of the Compare and Export tasks.");
                 // The tasks with a mode bar are opened through each of their modes; the other rail tasks directly.
                 List<WorkspaceTask> routes = WorkspaceCatalog.Tasks.Where(item => !WorkspaceCatalog.ModeTasks.Contains(item.Key))
                     .Concat(WorkspaceCatalog.Modes).ToList();
@@ -101,7 +101,7 @@ namespace SPI_Data_Comp_Tool
                         }
                     }
                 }
-                Require(checkedRoutes == 42, "The startup matrix must exercise eleven routes twice and all four profile consumers with five unavailable-profile scenarios.");
+                Require(checkedRoutes == 40, "The startup matrix must exercise ten routes twice and all four profile consumers with five unavailable-profile scenarios.");
                 Require(File.ReadAllText(valid) == LegacyProfileJson && File.ReadAllText(locked) == LegacyProfileJson,
                     "Opening a task changed a profile fixture.");
             }

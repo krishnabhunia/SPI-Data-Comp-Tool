@@ -27,7 +27,7 @@ DROP = [
 
 TEXTS = {
     "lbl_Title": "SPI Data Comparison Tool",
-    "lbl_Subtitle": "Oracle, SQL Server and Excel — compare, export and merge logs",
+    "lbl_Subtitle": "Oracle, SQL Server and Excel — compare and export",
     "lbl_LoginStatus": "Ready",
 }
 

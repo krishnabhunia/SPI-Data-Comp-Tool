@@ -199,12 +199,6 @@
     <Compile Include="Excel_Excel_Comparison.Designer.cs">
       <DependentUpon>Excel_Excel_Comparison.cs</DependentUpon>
     </Compile>
-    <Compile Include="MergeLogsExport.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="MergeLogsExport.Designer.cs">
-      <DependentUpon>MergeLogsExport.cs</DependentUpon>
-    </Compile>
     <Compile Include="AppVersion.cs" />
     <Compile Include="AppPreferences.cs" />
     <Compile Include="InputCheck.cs" />
@@ -382,9 +376,6 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Excel_Excel_Comparison.resx">
       <DependentUpon>Excel_Excel_Comparison.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="MergeLogsExport.resx">
-      <DependentUpon>MergeLogsExport.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

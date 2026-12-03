@@ -11,9 +11,9 @@ SQL Scripts is also retired. Its Generate scripts and Execute scripts & queries 
 | Workspace | Tasks | Explicit routes |
 |---|---|---:|
 | Comparison | **Compare databases** (One table · A list of tables); **Compare workbooks** (Values · Values and formatting · Identical?, for One pair · Two folders) | 2 |
-| Data & Reports | **Export** (From a database · From a workbook); **Merge logs** | 2 |
+| Data & Reports | **Export** (From a database · From a workbook) | 1 |
 | Settings | Preferences, rules & updates; Connection profiles | 2 |
-| **Total** | **6 rail tasks; Compare databases, Compare workbooks and Export choose one of 8 workflows with their mode bar** | **6** |
+| **Total** | **5 rail tasks; Compare databases, Compare workbooks and Export choose one of 8 workflows with their mode bar** | **5** |
 
 Each comparison and export workflow is reached in exactly one way: its task's mode bar. A combination that a workflow cannot run is disabled (Two folders compares values only). Switching modes keeps each mode's page, inputs, results and running work; closing the task asks every loaded mode first and selects the one that refuses.
 
@@ -42,7 +42,6 @@ The choice remains in `%AppData%\SPI Data Comparison Tool\theme.txt`, outside th
 | `reports.export` | `CompareModePage` | Rail task **Export**; its mode bar shows `reports.database` or `reports.excel`. |
 | `reports.database` (mode: From a database) | `SQL_DB_To_Excel` | Selected database-table exports. |
 | `reports.excel` (mode: From a workbook) | `CustomisedExcel` | Column projection from the first input worksheet. |
-| `reports.logs` (**Merge logs**) | `MergeLogsExport` | Merge-log parsing into summaries and rejected-record reports. |
 | `settings.preferences` | `User_Settings` | Existing General, Comparison rules and Updates tabs. |
 | `settings.profiles` | `UserProfileForm` | Real profile management with existing save/cancel safeguards. |
 
@@ -71,7 +70,7 @@ The common workspace host provides lazy page creation, page reuse, readable wind
 
 ## Scope and boundaries
 
-- The current application has **14 concrete Form classes**: 10 routed task implementations, `MainForm`, `AboutBox1`, `ViewForMultiReference` and `WorkspaceForm`. The abstract `WorkspacePageForm` is a lifecycle base, not another opening window.
+- The current application has **14 concrete Form classes**: 9 workflow forms, the `CompareModePage` mode host, `MainForm`, `AboutBox1`, `ViewForMultiReference` and `WorkspaceForm`. The Merge logs task (`MergeLogsExport`) was removed in #123. The abstract `WorkspacePageForm` is a lifecycle base, not another opening window.
 - The retained comparison algorithms, advanced mappings and report schemas remain separate. The Excel audit and workbook identity check continue to have their own engines and documented scopes.
 - SQL generation, arbitrary script execution and their report-template actions are absent from the current application. Retained database comparison/export still use their own database queries; see [COMPARISON_QA.md](COMPARISON_QA.md).
 - A shared host is not a complete visual redesign of every older page. Rendering, keyboard use, scaling and real-world workflows still require Windows acceptance.

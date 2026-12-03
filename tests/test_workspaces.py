@@ -20,9 +20,9 @@ class WorkspaceContracts(unittest.TestCase):
         rail = catalog.split("private static readonly ReadOnlyCollection<WorkspaceTask> tasks", 1)[1].split("});", 1)[0]
         modes = catalog.split("private static readonly ReadOnlyCollection<WorkspaceTask> modes", 1)[1].split("});", 1)[0]
         routes = re.findall(r'new WorkspaceTask\("([^"]+)"', rail)
-        self.assertEqual(len(routes), 6)
-        self.assertEqual(len(set(routes)), 6)
-        expected = {"comparison": 2, "reports": 2, "settings": 2}
+        self.assertEqual(len(routes), 5)
+        self.assertEqual(len(set(routes)), 5)
+        expected = {"comparison": 2, "reports": 1, "settings": 2}
         for group, count in expected.items():
             self.assertEqual(sum(route.startswith(group + ".") for route in routes), count)
         self.assertEqual(routes[:2], ["comparison.databases", "comparison.workbooks"])
@@ -31,17 +31,17 @@ class WorkspaceContracts(unittest.TestCase):
         self.assertEqual(mode_keys, ["comparison.database", "comparison.batch", "comparison.excel", "comparison.excel-audit",
                                      "comparison.identity", "comparison.batch-folders", "reports.database", "reports.excel"])
         self.assertIn('new WorkspaceTask("reports.export", "Export",', rail)
-        self.assertIn('new WorkspaceTask("reports.logs", "Merge logs",', rail)
+        self.assertNotIn("reports.logs", catalog)          # Merge logs was removed (#123)
         self.assertFalse(set(mode_keys) & set(routes))
         self.assertIn("() => new User_Settings(), false", catalog)
         self.assertIn("() => new UserProfileForm(), false", catalog)
 
-    def test_all_eleven_pages_keep_the_lifecycle_bridge(self):
+    def test_all_ten_pages_keep_the_lifecycle_bridge(self):
         pages = []
         for path in APP.glob("*.cs"):
             pages += re.findall(r"public (?:(?:partial|sealed) )?class (\w+) : WorkspacePageForm", path.read_text(encoding="utf-8-sig"))
-        self.assertEqual(len(pages), 12)  # 11 workflow pages + the Compare mode host
-        self.assertEqual(len(set(pages)), 12)
+        self.assertEqual(len(pages), 11)  # 10 workflow pages + the Compare mode host
+        self.assertEqual(len(set(pages)), 11)
         self.assertIn("public abstract class WorkspacePageForm : Form", source("WorkspacePageForm.cs"))
 
     def test_preparation_does_not_dispose_or_close_pages(self):

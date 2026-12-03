@@ -10,7 +10,6 @@ PROJ = ROOT / "SPI Data Comp Tool"
 # The retained group routes use task workspaces and unchanged workflow types.
 ROUTES = {
     "reports.excel": ("DataReports", "CustomisedExcel", ""),
-    "reports.logs": ("DataReports", "MergeLogsExport", ""),
 }
 
 

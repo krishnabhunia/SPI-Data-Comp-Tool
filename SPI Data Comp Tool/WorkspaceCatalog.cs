@@ -64,8 +64,6 @@ namespace SPI_Data_Comp_Tool
                 WorkspaceKind.Comparison, () => CompareModePage.Workbooks(CreateMode)),
             new WorkspaceTask("reports.export", "Export", "Export database tables, or chosen columns of a workbook, to Excel.",
                 WorkspaceKind.DataReports, () => CompareModePage.Export(CreateMode)),
-            new WorkspaceTask("reports.logs", "Merge logs", "Convert merge logs into summary and rejected-record worksheets.",
-                WorkspaceKind.DataReports, () => new MergeLogsExport()),
             new WorkspaceTask("settings.preferences", "Preferences, rules & updates", "General preferences, comparison rules and explicit Normal/Beta updates.",
                 WorkspaceKind.Settings, () => new User_Settings(), false),
             new WorkspaceTask("settings.profiles", "Connection profiles", "Manage saved connection profiles; keep password and save/cancel safeguards.",
