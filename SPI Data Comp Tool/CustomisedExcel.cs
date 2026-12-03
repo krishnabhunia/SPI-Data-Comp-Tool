@@ -300,8 +300,16 @@ namespace SPI_Data_Comp_Tool
             btn_ClearColumns.Click += (sender, e) => Guard(() => TickShown(false));
             cb_ColumnOrder.SelectedIndexChanged += (sender, e) => Guard(InputsChanged);
             checkedListBox1.ItemCheck += ColumnTicked;
-            foreach (RadioButton choice in new[] { rb_AllRows, rb_TopRows, rb_TopPercent })
-                choice.CheckedChanged += (sender, e) => { if (((RadioButton)sender).Checked) Guard(InputsChanged); };
+            // each option sits in its own line panel, so WinForms does not group them: untick the others by hand
+            RadioButton[] limits = { rb_AllRows, rb_TopRows, rb_TopPercent };
+            foreach (RadioButton choice in limits)
+                choice.CheckedChanged += (sender, e) =>
+                {
+                    var picked = (RadioButton)sender;
+                    if (!picked.Checked) return;
+                    foreach (RadioButton other in limits) if (!ReferenceEquals(other, picked)) other.Checked = false;
+                    Guard(InputsChanged);
+                };
             txt_TopRows.TextChanged += (sender, e) => Guard(() => ChooseLimit(rb_TopRows));
             txt_TopPercent.TextChanged += (sender, e) => Guard(() => ChooseLimit(rb_TopPercent));
             txt_Output.TextChanged += (sender, e) => { if (!suppressChanges) { outputChosen = true; Guard(InputsChanged); } };

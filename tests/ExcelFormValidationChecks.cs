@@ -231,6 +231,10 @@ namespace SPI_Data_Comp_Tool
                     DataTable preview = opened.Preview(plan);
                     Require(preview.Rows.Count == 5 && preview.Columns[0].ColumnName == "SrNo." && Convert.ToString(preview.Rows[0][2]) == "T3"
                         && Convert.ToString(preview.Rows[0][3]) == "03-Nov-2026", "The preview must show the first rows as they will be saved.");
+                    var numbered = new ExportPlan { Sheet = "Trades", HeaderRow = 2, Rows = 2, Columns = new[] { new ExportColumn(1, "SrNo."), layout.Columns[1] } };
+                    DataTable renamed = opened.Preview(numbered);
+                    Require(renamed.Columns.Count == 3 && renamed.Columns[1].ColumnName == "SrNo. (2)" && renamed.Rows.Count == 2,
+                        "A source column called SrNo. must not clash with the preview's own SrNo. column.");
                     string kept = Path.Combine(folder, "kept.xlsx"), plain = Path.Combine(folder, "plain.xlsx");
                     opened.Save(kept, plan);
                     plan.KeepFormatting = false;
@@ -252,6 +256,30 @@ namespace SPI_Data_Comp_Tool
                 }
                 Require(File.ReadAllBytes(source).SequenceEqual(before), "The source workbook must never be changed.");
 
+                // a workbook in the 1904 date system keeps its dates
+                string old1904 = Path.Combine(folder, "dates1904.xlsx"), out1904 = Path.Combine(folder, "dates1904-out.xlsx");
+                using (var package = new ExcelPackage())
+                {
+                    package.Workbook.Date1904 = true;
+                    var sheet = package.Workbook.Worksheets.Add("Dates");
+                    sheet.Cells[1, 1].Value = "When";
+                    sheet.Cells[2, 1].Value = (new DateTime(2026, 12, 3) - new DateTime(1904, 1, 1)).TotalDays;   // a 1904-system serial
+                    sheet.Cells[2, 1].Style.Numberformat.Format = "dd-mmm-yyyy";
+                    package.SaveAs(new FileInfo(old1904));
+                }
+                using (var opened = WorkbookExport.Open(old1904))
+                {
+                    SheetLayout dates = opened.Layout("Dates", 1);
+                    foreach (bool keep in new[] { true, false })
+                    {
+                        opened.Save(out1904, new ExportPlan { Sheet = "Dates", Rows = 1, Columns = dates.Columns, TargetSheet = "Dates", KeepFormatting = keep });
+                        using (var check = new ExcelPackage(new FileInfo(out1904)))
+                            Require(check.Workbook.Date1904 && Convert.ToDouble(check.Workbook.Worksheets[0].Cells[2, 1].Value)
+                                    == (new DateTime(2026, 12, 3) - new DateTime(1904, 1, 1)).TotalDays,
+                                "Dates from a 1904 date-system workbook must not move when exported.");
+                    }
+                }
+
                 using (var customised = new CustomisedExcel())
                 {
                     Rejected(customised.ValidateExportInput);
@@ -263,7 +291,10 @@ namespace SPI_Data_Comp_Tool
                     var columns = Find<CheckedListBox>(customised, "checkedListBox1");
                     columns.SetItemChecked(0, true);
                     customised.ValidateExportInput();
+                    Find<RadioButton>(customised, "rb_TopRows").Checked = true;
                     Find<RadioButton>(customised, "rb_TopPercent").Checked = true;
+                    Require(!Find<RadioButton>(customised, "rb_TopRows").Checked && !Find<RadioButton>(customised, "rb_AllRows").Checked,
+                        "Only one row-limit option may be chosen at a time.");
                     Find<TextBox>(customised, "txt_TopPercent").Text = "0";
                     Rejected(customised.ValidateExportInput);
                     Find<TextBox>(customised, "txt_TopPercent").Text = "50";

@@ -221,7 +221,14 @@ namespace SPI_Data_Comp_Tool
             ExcelWorksheet sheet = Sheet(plan.Sheet);
             var table = new DataTable("Preview") { Locale = CultureInfo.CurrentCulture };
             table.Columns.Add("SrNo.", typeof(int));
-            foreach (ExportColumn column in plan.Columns) table.Columns.Add(column.Name, typeof(string));
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SrNo." };
+            foreach (ExportColumn column in plan.Columns)
+            {
+                // a source column may itself be called "SrNo." (identity reports are); DataTable names must be unique
+                string name = column.Name;
+                for (int copy = 2; !names.Add(name); copy++) name = column.Name + " (" + copy.ToString(CultureInfo.InvariantCulture) + ")";
+                table.Columns.Add(name, typeof(string));
+            }
             int count = Math.Min(Math.Max(rows, 0), plan.Rows);
             for (int r = 1; r <= count; r++)
             {
@@ -248,6 +255,7 @@ namespace SPI_Data_Comp_Tool
             ExcelPackage.LicenseContext = LicenseContext.Commercial;
             using (var output = new ExcelPackage())
             {
+                output.Workbook.Date1904 = source.Workbook.Date1904;   // date serials keep their meaning (1904 date system)
                 ExcelWorksheet target = output.Workbook.Worksheets.Add(string.IsNullOrWhiteSpace(plan.TargetSheet) ? "Export" : plan.TargetSheet.Trim());
                 int lastRow = plan.HeaderRow + plan.Rows;
                 for (int c = 0; c < plan.Columns.Count; c++)
