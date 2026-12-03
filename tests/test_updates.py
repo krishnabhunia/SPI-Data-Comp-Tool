@@ -52,8 +52,11 @@ class Updater(unittest.TestCase):
         install = ui.split("internal void InstallSelected()", 1)[1].split("private void UpdateButtons()", 1)[0]
         self.assertIn("!DownloadMatchesSelection()", install)
         self.assertIn("MessageBoxDefaultButton.Button2", install)
-        self.assertLess(install.index("if (!confirmed)"), install.index("installer.InstallAndRestart"))
-        self.assertIn("installer.InstallAndRestart(verifiedPackage, FindForm())", install)
+        # Only a release update skips the question (UD1); a beta update and every downgrade are confirmed first.
+        quiet, asked = install.split("string direction =", 1)
+        self.assertIn("if (!VersionWindows.Asks(selected, older))", quiet)
+        self.assertLess(asked.index("if (!confirmed)"), asked.index("installer.InstallAndRestart"))
+        self.assertEqual(install.count("installer.InstallAndRestart(verifiedPackage, FindForm())"), 2)
         feed = code("UpdateFeedClient.cs")
         self.assertLess(feed.index("string.Equals(actualHash, expectedHash"),
                         feed.index("new DownloadedUpdate"))
@@ -68,16 +71,18 @@ class Updater(unittest.TestCase):
         self.assertNotIn("InstallAndRestart(", main)
         self.assertNotIn("CheckAsync(", main)
 
-    def test_settings_has_exactly_one_designer_owned_updates_page(self) -> None:
+    def test_settings_has_exactly_one_update_and_one_downgrade_page(self) -> None:
         settings = code("User_Settings.cs")
         designer = code("User_Settings.Designer.cs")
         self.assertNotIn("UpdateSettingsPage", settings)
         self.assertNotIn("tabs_Settings.TabPages.Add(", settings)
-        self.assertEqual(designer.count("this.tabs_Settings.Controls.Add(this.tab_Updates);"), 1)
-        self.assertEqual(designer.count("new SPI_Data_Comp_Tool.UpdatesControl()"), 1)
+        self.assertEqual(designer.count("this.tabs_Settings.Controls.Add(this.tab_Update);"), 1)
+        self.assertEqual(designer.count("this.tabs_Settings.Controls.Add(this.tab_Downgrade);"), 1)
+        self.assertEqual(designer.count("new SPI_Data_Comp_Tool.UpdatesControl(false)"), 1)
+        self.assertEqual(designer.count("new SPI_Data_Comp_Tool.UpdatesControl(true)"), 1)
         checks = text(REPO / "tests" / "UiWorkflowChecks.cs")
-        self.assertIn("tabs.TabPages.Count == 4", checks)
-        for index, name in enumerate(("tab_General", "tab_Rules", "tab_Updates", "tab_About")):
+        self.assertIn("tabs.TabPages.Count == 5", checks)
+        for index, name in enumerate(("tab_General", "tab_Rules", "tab_Update", "tab_Downgrade", "tab_About")):
             self.assertIn(f'tabs.TabPages[{index}].Name == "{name}"', checks)
 
     def test_old_installer_relaunch_is_preserved_without_double_restarting_new_updates(self) -> None:

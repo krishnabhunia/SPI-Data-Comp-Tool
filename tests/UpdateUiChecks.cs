@@ -62,12 +62,14 @@ namespace SPI_Data_Comp_Tool
 
         private static void RunChecks(Action<string> passed)
         {
-            CheckSelectionAndChannels();
-            passed("Updates opens offline, filters compatible Normal/Beta releases, sorts numeric versions and requires explicit selection.");
+            CheckVersionWindowsRules();
+            passed("Update and Downgrade rules: exact filter names, newer/older sides, the newest release selected for you, which installs ask.");
+            CheckUpdateAndDowngradeTabs();
+            passed("Update lists only newer and Downgrade only older compatible versions, each with its own filters; opening them stays offline.");
             CheckEarlierBetaLabels();
             passed("Historical higher-numbered betas remain selectable but are not labeled Latest beta; notes and confirmation warn about later Normal fixes.");
             CheckDownloadAndConfirmation();
-            passed("Only a matching verified download can install, with explicit downgrade/reinstall confirmation and active-tool checks.");
+            passed("Only a matching verified download can install; a release update asks nothing, a beta update and every downgrade ask; busy tools block.");
             CheckUiThreadMarshalling();
             passed("Worker-thread release results and download progress return to the UI thread; late progress after completion/disposal is ignored.");
             CheckCancellationAndDisposal();
@@ -77,7 +79,7 @@ namespace SPI_Data_Comp_Tool
             CheckShortUpdatesViewport();
             passed("Update actions remain visible in short viewports; release lists and notes yield height while their content remains scrollable.");
             CheckSettingsNavigation();
-            passed("Settings > Updates is the single entry (rail only, no Help menu), preserves other settings sections and keeps update actions usable at minimum size.");
+            passed("Settings > Update and Settings > Downgrade are the only entries (rail only, no Help menu), keep other settings sections and stay usable at minimum size.");
         }
 
         private static void Require(bool condition, string message)
@@ -147,7 +149,46 @@ namespace SPI_Data_Comp_Tool
             };
         }
 
-        private static void CheckSelectionAndChannels()
+        private static void CheckVersionWindowsRules()
+        {
+            Require(VersionWindows.UpdateFilters.SequenceEqual(new[] { "All", "New Release", "Beta Updates" }) &&
+                VersionWindows.DowngradeFilters.SequenceEqual(new[] { "All Older Version", "Old Beta Version", "Old Release Version" }),
+                "The Update or Downgrade filter names changed.");
+            Require(!VersionWindows.Asks(Release("3.0.0"), false) && VersionWindows.Asks(Release("3.1.0-beta001"), false) &&
+                VersionWindows.Asks(Release("2.0.0"), true) && VersionWindows.Asks(Release("2.0.0-beta001"), true),
+                "A release update must not ask, a beta update must ask once and every downgrade must ask.");
+            Require(VersionWindows.FilterFromChannel(UpdateChannel.Normal) == 1 && VersionWindows.FilterFromChannel(UpdateChannel.Beta) == 2 &&
+                VersionWindows.FilterFromChannel(UpdateChannel.All) == 0 &&
+                VersionWindows.ChannelFromFilter(1) == UpdateChannel.Normal && VersionWindows.ChannelFromFilter(2) == UpdateChannel.Beta &&
+                VersionWindows.ChannelFromFilter(0) == UpdateChannel.All,
+                "The remembered Normal / Beta / All choice does not map to New Release / Beta Updates / All.");
+            UpdateVersion current;
+            Require(UpdateVersion.TryParse("3.0.0", out current), "Synthetic version is invalid.");
+            var mixed = new[] { Release("2.0.0"), Release("3.0.0"), Release("3.1.0-beta001"), Release("2.5.0-beta002"), Release("4.0.0") };
+            Require(VersionWindows.Side(mixed, current, false).Select(r => r.Tag).SequenceEqual(new[] { "v4.0.0", "v3.1.0-beta001" }) &&
+                VersionWindows.Side(mixed, current, true).Select(r => r.Tag).SequenceEqual(new[] { "v2.5.0-beta002", "v2.0.0" }),
+                "Update must list only newer versions and Downgrade only older ones, newest first, never the running one.");
+            Require(VersionWindows.Side(mixed, null, true).Count == 0 && VersionWindows.Side(mixed, null, false).Count == mixed.Length,
+                "A build with an unknown version must list everything in Update and nothing in Downgrade.");
+            var older = VersionWindows.Side(mixed, current, true);
+            Require(VersionWindows.Apply(older, true, 1).All(r => r.Version.IsBeta) && VersionWindows.Apply(older, true, 2).All(r => !r.Version.IsBeta) &&
+                VersionWindows.Apply(older, true, 0).Count == 2, "Old Beta Version / Old Release Version filter the wrong lines.");
+            var newer = VersionWindows.Side(mixed, current, false);
+            Require(VersionWindows.Apply(newer, false, 1).Single().Tag == "v4.0.0" && VersionWindows.Apply(newer, false, 2).Single().Tag == "v3.1.0-beta001",
+                "New Release / Beta Updates filter the wrong lines.");
+            Require(VersionWindows.Preselect(newer).Tag == "v4.0.0" && VersionWindows.Preselect(older).Tag == "v2.0.0" &&
+                VersionWindows.Preselect(older, "v2.5.0-beta002").Tag == "v2.5.0-beta002" &&
+                VersionWindows.Preselect(VersionWindows.Apply(newer, false, 2)).Tag == "v3.1.0-beta001" &&
+                VersionWindows.Preselect(new List<UpdateRelease>()) == null,
+                "The newest release (else the newest line) is not the one selected for you, or a still-listed choice was lost.");
+            Require(VersionWindows.Empty(false, 0, true).Contains("up to date") && VersionWindows.Empty(false, 1, true).Contains("no newer release") &&
+                VersionWindows.Empty(false, 2, true).Contains("no newer beta") && VersionWindows.Empty(true, 0, true).Contains("no older version") &&
+                VersionWindows.Empty(true, 1, true).Contains("no older beta") && VersionWindows.Empty(true, 2, true).Contains("no older release") &&
+                VersionWindows.Empty(true, 0, false).Contains("not a published one"),
+                "An empty Update or Downgrade list does not say why.");
+        }
+
+        private static void CheckUpdateAndDowngradeTabs()
         {
             var feed = new FakeFeed
             {
@@ -162,41 +203,80 @@ namespace SPI_Data_Comp_Tool
             var updates = new UpdatesControl(feed, installer, false, "2.9.0", true);
             using (var host = Host(updates))
             {
-                var channel = Find<ComboBox>(updates, "cb_UpdateChannel");
                 var list = Find<ListView>(updates, "lv_UpdateReleases");
-                Require(feed.Checks == 0 && feed.Downloads == 0 && installer.Installs == 0, "Opening Updates performed external work.");
-                Require(channel.SelectedIndex == (int)UpdateChannel.Normal && list.Items.Count == 0,
-                    "Updates must start with the Normal channel and no assumed release list.");
+                Require(feed.Checks == 0 && feed.Downloads == 0 && installer.Installs == 0, "Opening Update performed external work.");
+                Require(updates.Name == "updatesControl" && !updates.Older && updates.Filter == 0 && list.Items.Count == 0 &&
+                    Enumerable.Range(0, 3).Select(i => Find<RadioButton>(updates, "rb_VersionFilter" + i).Text)
+                        .SequenceEqual(VersionWindows.UpdateFilters) && Find<RadioButton>(updates, "rb_VersionFilter0").Checked,
+                    "Update must start on All with its three filters and no assumed list.");
                 Require(!Find<Button>(updates, "btn_DownloadUpdate").Enabled && !Find<Button>(updates, "btn_InstallUpdate").Enabled,
-                    "Download or install was enabled without an explicitly selected release.");
+                    "Download or install was enabled before a check.");
                 Complete(updates.CheckForUpdatesAsync());
-                Require(list.Items.Count == 3 && list.Items[0].Text == "v10.0.0" && list.Items[1].Text == "v2.10.0",
-                    "Normal releases were not filtered or numerically sorted.");
-                Require(list.Items[0].SubItems[3].Text.Contains("Latest normal") && list.Items[2].SubItems[3].Text.Contains("Current"),
-                    "Current/latest normal labels are missing.");
-                Require(updates.SelectedRelease == null && !Find<Button>(updates, "btn_InstallUpdate").Enabled,
-                    "Checking automatically selected or installed the latest release.");
-                channel.SelectedIndex = (int)UpdateChannel.Beta;
-                Require(list.Items.Count == 2 && list.Items[0].Text == "v2.10.0-beta002" &&
+                Require(list.Items.Cast<ListViewItem>().Select(item => item.Text)
+                        .SequenceEqual(new[] { "v10.0.0", "v2.10.0", "v2.10.0-beta002", "v2.10.0-beta001" }),
+                    "Update must list only newer compatible versions, newest first: " +
+                    string.Join(", ", list.Items.Cast<ListViewItem>().Select(item => item.Text)));
+                Require(list.Items[0].SubItems[3].Text.Contains("Latest release") && updates.SelectedRelease.Tag == "v10.0.0" &&
+                    Find<Button>(updates, "btn_DownloadUpdate").Enabled && !Find<Button>(updates, "btn_InstallUpdate").Enabled &&
+                    installer.Installs == 0 && feed.Downloads == 0,
+                    "The newest release was not selected for you, or the check downloaded or installed something.");
+                Require(Find<Label>(updates, "lbl_UpdateStatus").Text == "4 newer versions listed. v10.0.0 is selected: download it, then select Install & restart.",
+                    "The status does not name the selected version: " + Find<Label>(updates, "lbl_UpdateStatus").Text);
+                updates.SelectRelease("v2.10.0");
+                updates.Filter = 1;
+                Require(list.Items.Count == 2 && list.Items[0].Text == "v10.0.0" && list.Items[1].Text == "v2.10.0" &&
+                    updates.SelectedRelease.Tag == "v2.10.0", "New Release lists betas or lost a choice that is still listed.");
+                updates.Filter = 2;
+                Require(list.Items.Count == 2 && list.Items[0].Text == "v2.10.0-beta002" && updates.SelectedRelease.Tag == "v2.10.0-beta002" &&
                     list.Items.Cast<ListViewItem>().All(item => !item.SubItems[3].Text.Contains("Latest beta")),
-                    "Beta filtering/ordering is wrong or a beta older than the latest Normal version was labeled latest.");
-                Require(Find<Label>(updates, "lbl_UpdateStatus").Text.StartsWith("2 compatible versions shown", StringComparison.Ordinal),
-                    "Changing channel retained the previous channel's release count.");
-                channel.SelectedIndex = (int)UpdateChannel.All;
-                Require(list.Items.Count == 5 && list.Items[1].Text == "v2.10.0" && list.Items[2].Text == "v2.10.0-beta002",
-                    "All releases did not order stable/beta versions correctly.");
+                    "Beta Updates lists releases, did not select its newest line or labeled a beta older than the newest release Latest beta.");
                 updates.SelectRelease("v2.10.0-beta001");
-                Require(updates.SelectedRelease.Tag == "v2.10.0-beta001" && Find<Button>(updates, "btn_DownloadUpdate").Enabled,
-                    "An older beta cannot be explicitly selected.");
                 Require(Find<TextBox>(updates, "tb_UpdateReleaseNotes").Text.Contains("<b>This is text"),
                     "Release notes are not displayed as plain text.");
                 Require(!Find<Button>(updates, "btn_InstallUpdate").Enabled && installer.Installs == 0,
-                    "Selecting a release enabled installation before download verification.");
+                    "Selecting a version enabled installation before download verification.");
                 host.Close();
-                Require(feed.Disposals == 0, "Updates disposed an injected, caller-owned feed.");
+                Require(feed.Disposals == 0, "Update disposed an injected, caller-owned feed.");
             }
 
-            var architectureFeed = new FakeFeed { Releases = new List<UpdateRelease> { Release("1.0.0"), Release("2.0.0", checksum: false) } };
+            var downgrade = new UpdatesControl(feed, new FakeInstaller(), false, "2.10.0", true, older: true);
+            using (var host = Host(downgrade))
+            {
+                var list = Find<ListView>(downgrade, "lv_UpdateReleases");
+                Require(downgrade.Name == "downgradeControl" && downgrade.Older && downgrade.Filter == 0 &&
+                    Enumerable.Range(0, 3).Select(i => Find<RadioButton>(downgrade, "rb_VersionFilter" + i).Text)
+                        .SequenceEqual(VersionWindows.DowngradeFilters) &&
+                    Find<Button>(downgrade, "btn_CheckUpdates").Text == "Check for older versions" &&
+                    Find<Button>(downgrade, "btn_InstallUpdate").Text.StartsWith("Downgrade", StringComparison.Ordinal),
+                    "Downgrade must start on All Older Version with its own filters and words.");
+                Complete(downgrade.CheckForUpdatesAsync());
+                Require(list.Items.Cast<ListViewItem>().Select(item => item.Text)
+                        .SequenceEqual(new[] { "v2.10.0-beta002", "v2.10.0-beta001", "v2.9.0" }) &&
+                    downgrade.SelectedRelease.Tag == "v2.9.0" &&
+                    list.Items.Cast<ListViewItem>().All(item => !item.SubItems[3].Text.Contains("Latest")),
+                    "Downgrade must list only older versions, select the newest older release and never call one Latest.");
+                Require(Find<Label>(downgrade, "lbl_UpdateStatus").Text == "3 older versions listed. v2.9.0 is selected: download it, then select Downgrade & restart.",
+                    "The Downgrade status does not name the older version: " + Find<Label>(downgrade, "lbl_UpdateStatus").Text);
+                downgrade.Filter = 1;
+                Require(list.Items.Count == 2 && list.Items.Cast<ListViewItem>().All(item => item.Text.Contains("-beta")),
+                    "Old Beta Version lists releases.");
+                downgrade.Filter = 2;
+                Require(list.Items.Count == 1 && list.Items[0].Text == "v2.9.0", "Old Release Version lists betas.");
+            }
+
+            var manualFeed = new FakeFeed { Releases = new List<UpdateRelease> { Release("1.0.0") } };
+            using (var manual = Host(new UpdatesControl(manualFeed, new FakeInstaller(), false, "2.9.0-dev", true, older: true)))
+            {
+                var manualDowngrade = manual.Controls.OfType<UpdatesControl>().Single();
+                Require(Find<Label>(manual, "lbl_CurrentUpdateVersion").Text.Contains("Manual / unrecognised build") && manualFeed.Checks == 0,
+                    "Unrecognised current build metadata was mislabeled as a Normal release or triggered a network check.");
+                Complete(manualDowngrade.CheckForUpdatesAsync());
+                Require(Find<ListView>(manualDowngrade, "lv_UpdateReleases").Items.Count == 0 &&
+                    Find<Label>(manualDowngrade, "lbl_UpdateStatus").Text.Contains("not a published one"),
+                    "A build with an unknown version offered an older version.");
+            }
+
+            var architectureFeed = new FakeFeed { Releases = new List<UpdateRelease> { Release("1.0.0"), Release("2.0.0", checksum: false), Release("1.5.0") } };
             using (var installed32 = Host(new UpdatesControl(architectureFeed, new FakeInstaller(), false, "1.0.0", false)))
             {
                 var updates32 = installed32.Controls.OfType<UpdatesControl>().Single();
@@ -231,20 +311,13 @@ namespace SPI_Data_Comp_Tool
                 }
             }
             // Releases before 4.6.0 have no MSI in their zip, so an MSI copy is not offered them.
-            var olderFeed = new FakeFeed { Releases = new List<UpdateRelease> { Release("4.5.1"), Release("4.6.0-beta003"), Release("4.6.0") } };
-            using (var msiCopy = Host(new UpdatesControl(olderFeed, new FakeInstaller(UpdateInstallKind.Msi), false, "4.6.0-beta003", true)))
+            var olderFeed = new FakeFeed { Releases = new List<UpdateRelease> { Release("4.5.1"), Release("4.6.0-beta003"), Release("4.6.0-beta001"), Release("4.6.0") } };
+            using (var msiCopy = Host(new UpdatesControl(olderFeed, new FakeInstaller(UpdateInstallKind.Msi), false, "4.6.0-beta003", true, older: true)))
             {
-                var msiUpdates = msiCopy.Controls.OfType<UpdatesControl>().Single();
-                Complete(msiUpdates.CheckForUpdatesAsync());
-                Find<ComboBox>(msiUpdates, "cb_UpdateChannel").SelectedIndex = (int)UpdateChannel.All;
-                var shown = Find<ListView>(msiUpdates, "lv_UpdateReleases").Items.Cast<ListViewItem>().Select(item => item.Text).ToList();
-                Require(shown.SequenceEqual(new[] { "v4.6.0", "v4.6.0-beta003" }), "An MSI copy was offered a release without an MSI: " + string.Join(", ", shown));
-            }
-            var manualFeed = new FakeFeed();
-            using (var manual = Host(new UpdatesControl(manualFeed, new FakeInstaller(), false, "2.9.0-dev", true)))
-            {
-                Require(Find<Label>(manual, "lbl_CurrentUpdateVersion").Text.Contains("Manual / unrecognised build") && manualFeed.Checks == 0,
-                    "Unrecognised current build metadata was mislabeled as a Normal release or triggered a network check.");
+                var msiDowngrade = msiCopy.Controls.OfType<UpdatesControl>().Single();
+                Complete(msiDowngrade.CheckForUpdatesAsync());
+                var shown = Find<ListView>(msiDowngrade, "lv_UpdateReleases").Items.Cast<ListViewItem>().Select(item => item.Text).ToList();
+                Require(shown.SequenceEqual(new[] { "v4.6.0-beta001" }), "An MSI copy was offered a release without an MSI: " + string.Join(", ", shown));
             }
             using (var beta = Host(new UpdatesControl(new FakeFeed(), new FakeInstaller(), false, "2.9.0-beta002", true)))
             {
@@ -264,18 +337,16 @@ namespace SPI_Data_Comp_Tool
             var installer = new FakeInstaller(UpdateInstallKind.Portable);
             string confirmation = null;
             var updates = new UpdatesControl(feed, installer, false, "2.5.8", true, text => { confirmation = text; return false; });
+            const string warning = "published before normal v2.5.8; it may lack later fixes";
             using (var host = Host(updates))
             {
                 Complete(updates.CheckForUpdatesAsync());
-                var channel = Find<ComboBox>(updates, "cb_UpdateChannel");
-                channel.SelectedIndex = (int)UpdateChannel.Beta;
+                updates.Filter = 2;
                 var list = Find<ListView>(updates, "lv_UpdateReleases");
                 Require(list.Items.Count == 1 && list.Items[0].Text == "v3.0.0-beta001" &&
                     list.Items[0].SubItems[3].Text.Contains("Earlier beta") && !list.Items[0].SubItems[3].Text.Contains("Latest beta"),
                     "A historical higher-numbered beta was hidden or incorrectly recommended as Latest beta.");
-                Require(updates.SelectedRelease == null, "The historical beta was automatically selected.");
                 updates.SelectRelease(earlier.Tag);
-                const string warning = "published before normal v2.5.8; it may lack later fixes";
                 Require(Find<TextBox>(updates, "tb_UpdateReleaseNotes").Text.Contains(warning),
                     "Historical beta notes omitted the newer Normal release warning.");
                 Complete(updates.DownloadSelectedAsync());
@@ -285,29 +356,18 @@ namespace SPI_Data_Comp_Tool
 
                 var newer = Release("2.5.9-beta001");
                 newer.PublishedAt = normal.PublishedAt.AddDays(1);
-                var lowerVersion = Release("2.5.8-beta002");
-                lowerVersion.PublishedAt = normal.PublishedAt.AddDays(1);
                 var equalPublication = Release("2.6.0-beta001");
                 equalPublication.PublishedAt = normal.PublishedAt;
                 feed.Releases.Add(newer);
-                feed.Releases.Add(lowerVersion);
                 feed.Releases.Add(equalPublication);
                 Complete(updates.CheckForUpdatesAsync());
-                Require(list.Items.Count == 4 && list.Items[0].Text == "v3.0.0-beta001" && list.Items[1].Text == "v2.6.0-beta001" &&
+                Require(list.Items.Count == 3 && list.Items[0].Text == "v3.0.0-beta001" && list.Items[1].Text == "v2.6.0-beta001" &&
                     list.Items[2].Text == "v2.5.9-beta001" && list.Items[2].SubItems[3].Text.Contains("Latest beta") &&
                     list.Items.Cast<ListViewItem>().Count(item => item.SubItems[3].Text.Contains("Latest beta")) == 1,
                     "Latest beta did not require both a later publication and a newer numeric version while preserving list order.");
                 updates.SelectRelease(newer.Tag);
                 Require(!Find<TextBox>(updates, "tb_UpdateReleaseNotes").Text.Contains(warning),
                     "A genuinely newer beta inherited the historical release warning.");
-                updates.SelectRelease(lowerVersion.Tag);
-                string lowerNotes = Find<TextBox>(updates, "tb_UpdateReleaseNotes").Text;
-                Require(lowerNotes.Contains("version is not newer than normal v2.5.8") && !lowerNotes.Contains("published before"),
-                    "A later-published, lower-version beta was given a false publication-date warning.");
-                Complete(updates.DownloadSelectedAsync());
-                updates.InstallSelected();
-                Require(confirmation.Contains("version is not newer than normal v2.5.8") && !confirmation.Contains("published before"),
-                    "Lower-version beta confirmation inaccurately described its publication date.");
                 updates.SelectRelease(equalPublication.Tag);
                 string equalNotes = Find<TextBox>(updates, "tb_UpdateReleaseNotes").Text;
                 Require(equalNotes.Contains("published at the same time as normal v2.5.8") && !equalNotes.Contains("published before"),
@@ -318,13 +378,35 @@ namespace SPI_Data_Comp_Tool
                     "Simultaneous-beta confirmation inaccurately described its publication date or installed without approval.");
                 host.Close();
             }
+
+            // A beta of the running release, published after it, is an older version: it shows in Downgrade with its warning.
+            var lowerVersion = Release("2.5.8-beta002");
+            lowerVersion.PublishedAt = normal.PublishedAt.AddDays(1);
+            feed.Releases.Add(lowerVersion);
+            confirmation = null;
+            var downgrade = new UpdatesControl(feed, installer, false, "2.5.8", true, text => { confirmation = text; return false; }, older: true);
+            using (var host = Host(downgrade))
+            {
+                Complete(downgrade.CheckForUpdatesAsync());
+                downgrade.SelectRelease(lowerVersion.Tag);
+                string lowerNotes = Find<TextBox>(downgrade, "tb_UpdateReleaseNotes").Text;
+                Require(lowerNotes.Contains("version is not newer than normal v2.5.8") && !lowerNotes.Contains("published before"),
+                    "A later-published, lower-version beta was given a false publication-date warning.");
+                Complete(downgrade.DownloadSelectedAsync());
+                downgrade.InstallSelected();
+                Require(confirmation != null && confirmation.Contains("version is not newer than normal v2.5.8") &&
+                    !confirmation.Contains("published before") && installer.Installs == 0,
+                    "Lower-version beta confirmation inaccurately described its publication date.");
+                host.Close();
+            }
         }
 
         private static void CheckDownloadAndConfirmation()
         {
             var selected = Release("2.0.0");
+            var other = Release("2.5.0");
             var current = Release("3.0.0");
-            var feed = new FakeFeed { Releases = new List<UpdateRelease> { selected, current } };
+            var feed = new FakeFeed { Releases = new List<UpdateRelease> { selected, other, current } };
             var installer = new FakeInstaller();
             bool confirm = false;
             int prompts = 0;
@@ -334,7 +416,7 @@ namespace SPI_Data_Comp_Tool
                 prompts++;
                 prompt = text;
                 return confirm;
-            });
+            }, older: true);
             using (var host = Host(updates))
             {
                 Complete(updates.CheckForUpdatesAsync());
@@ -357,24 +439,19 @@ namespace SPI_Data_Comp_Tool
                 Complete(updates.DownloadSelectedAsync());
                 Require(Find<Button>(updates, "btn_InstallUpdate").Enabled && installer.Installs == 0,
                     "Verified download did not become installable, or installation began automatically.");
-                var channel = Find<ComboBox>(updates, "cb_UpdateChannel");
-                channel.SelectedIndex = (int)UpdateChannel.Beta;
+                updates.Filter = 1;
                 Require(!Find<Button>(updates, "btn_InstallUpdate").Enabled &&
-                    Find<Label>(updates, "lbl_UpdateStatus").Text.Contains("No compatible published versions") &&
+                    Find<Label>(updates, "lbl_UpdateStatus").Text.Contains("no older beta") &&
                     !Find<Label>(updates, "lbl_UpdateProgress").Text.Contains("SHA-256 verified"),
-                    "Changing channel retained a ready-to-install message or stale verified progress.");
-                channel.SelectedIndex = (int)UpdateChannel.Normal;
+                    "Changing the filter retained a ready-to-install message or stale verified progress.");
+                updates.Filter = 0;
                 updates.SelectRelease(selected.Tag);
                 Complete(updates.DownloadSelectedAsync());
-                updates.SelectRelease(current.Tag);
+                updates.SelectRelease(other.Tag);
                 Require(!Find<Button>(updates, "btn_InstallUpdate").Enabled &&
-                    Find<Label>(updates, "lbl_UpdateStatus").Text.StartsWith("v3.0.0 selected", StringComparison.Ordinal) &&
+                    Find<Label>(updates, "lbl_UpdateStatus").Text.StartsWith("v2.5.0 selected", StringComparison.Ordinal) &&
                     !Find<Label>(updates, "lbl_UpdateProgress").Text.Contains("SHA-256 verified"),
                     "Changing the selection retained another version's download or ready/verified text.");
-                Complete(updates.DownloadSelectedAsync());
-                updates.InstallSelected();
-                Require(prompt.Contains("reinstalls the current version") && installer.Installs == 0,
-                    "Reinstall did not request explicit confirmation.");
                 updates.SelectRelease(selected.Tag);
                 Complete(updates.DownloadSelectedAsync());
                 updates.InstallSelected();
@@ -401,6 +478,44 @@ namespace SPI_Data_Comp_Tool
                 Require(installer.Installs == 1 && installer.LastPackage.Release.Tag == selected.Tag &&
                     !Find<Button>(updates, "btn_InstallUpdate").Enabled,
                     "Installation did not hand off the selected version exactly once.");
+                host.Close();
+            }
+
+            // Update: a release installs with no question, a beta asks once.
+            var updateFeed = new FakeFeed { Releases = new List<UpdateRelease> { Release("1.0.0"), Release("2.0.0"), Release("2.1.0-beta001") } };
+            var updateInstaller = new FakeInstaller();
+            int updatePrompts = 0;
+            bool approveBeta = false;
+            var forward = new UpdatesControl(updateFeed, updateInstaller, false, "1.0.0", true, text => { updatePrompts++; return approveBeta; });
+            using (var host = Host(forward))
+            {
+                Complete(forward.CheckForUpdatesAsync());
+                Require(forward.SelectedRelease.Tag == "v2.0.0", "The newest release was not selected for you in Update.");
+                Complete(forward.DownloadSelectedAsync());
+                updateInstaller.Allowed = false;
+                forward.InstallSelected();
+                Require(updateInstaller.Installs == 0 && updatePrompts == 0 &&
+                    Find<Label>(forward, "lbl_UpdateStatus").Text.Contains("Close the synthetic busy tool"),
+                    "Busy tools did not block a release update.");
+                updateInstaller.Allowed = true;
+                forward.InstallSelected();
+                Require(updateInstaller.Installs == 1 && updatePrompts == 0 && updateInstaller.LastPackage.Release.Tag == "v2.0.0",
+                    "A release update asked a question or did not install the chosen version.");
+                host.Close();
+            }
+            var betaUpdate = new UpdatesControl(updateFeed, updateInstaller, false, "1.0.0", true, text => { updatePrompts++; return approveBeta; });
+            using (var host = Host(betaUpdate))
+            {
+                Complete(betaUpdate.CheckForUpdatesAsync());
+                betaUpdate.Filter = 2;
+                Require(betaUpdate.SelectedRelease.Tag == "v2.1.0-beta001", "Beta Updates did not select its newest beta.");
+                Complete(betaUpdate.DownloadSelectedAsync());
+                betaUpdate.InstallSelected();
+                Require(updatePrompts == 1 && updateInstaller.Installs == 1, "A beta update did not ask, or installed after No.");
+                approveBeta = true;
+                betaUpdate.InstallSelected();
+                Require(updatePrompts == 2 && updateInstaller.Installs == 2 && updateInstaller.LastPackage.Release.Tag == "v2.1.0-beta001",
+                    "A confirmed beta update did not install.");
                 host.Close();
             }
         }
@@ -586,7 +701,8 @@ namespace SPI_Data_Comp_Tool
 
         private static void CheckShortUpdatesViewport()
         {
-            using (var updates = new UpdatesControl(new FakeFeed(), new FakeInstaller(), currentVersion: "3.0.2"))
+            foreach (bool older in new[] { false, true })
+            using (var updates = new UpdatesControl(new FakeFeed(), new FakeInstaller(), currentVersion: "3.0.2", older: older))
             using (var host = Host(updates))
             {
                 foreach (Size size in new[] { new Size(640, 330), new Size(700, 390), new Size(860, 620) })
@@ -594,7 +710,7 @@ namespace SPI_Data_Comp_Tool
                     host.ClientSize = size;
                     host.PerformLayout();
                     Application.DoEvents();
-                    RequireUpdateActionsVisible(updates, "Updates viewport " + size);
+                    RequireUpdateActionsVisible(updates, (older ? "Downgrade" : "Update") + " viewport " + size);
                     Require(Find<ListView>(updates, "lv_UpdateReleases").Height > 24 &&
                         Find<TextBox>(updates, "tb_UpdateReleaseNotes").Height > 0,
                         "Responsive update layout discarded its release list or notes.");
@@ -622,13 +738,17 @@ namespace SPI_Data_Comp_Tool
                     main.Shell.LoadedPages.OfType<User_Settings>().Count() == 1 && !Application.OpenForms.OfType<User_Settings>().Any(form => form.TopLevel),
                     "Opening Updates created a duplicate Settings/Updates page or window.");
                 var tabs = Find<TabControl>(settings, "tabs_Settings");
-                Require(tabs.TabPages.Count == 4 && tabs.SelectedTab.Name == "tab_Updates" && settings.AcceptButton == null,
-                    "Settings did not open Updates or Enter can implicitly start an action.");
-                Require(tabs.TabPages[3].Name == "tab_About" && settings.Controls.Find("pnl_About", true).Single().Controls.OfType<AboutBox1>().Count() == 1,
-                    "About is not the single Settings tab that replaced the Help menu.");
-                Require(tabs.TabPages.Cast<TabPage>().Count(tab => tab.Name == "tab_Updates") == 1 &&
-                    settings.Controls.Find("updatesControl", true).Length == 1,
-                    "Settings contains duplicate Updates pages or updater controls.");
+                Require(tabs.TabPages.Count == 5 && tabs.SelectedTab.Name == "tab_Update" && tabs.SelectedTab.Text == "Update" &&
+                    settings.AcceptButton == null,
+                    "Settings did not open Update or Enter can implicitly start an action.");
+                Require(tabs.TabPages[3].Name == "tab_Downgrade" && tabs.TabPages[3].Text == "Downgrade" &&
+                    tabs.TabPages[4].Name == "tab_About" && settings.Controls.Find("pnl_About", true).Single().Controls.OfType<AboutBox1>().Count() == 1,
+                    "Downgrade is not its own tab before About, or About is not the single Settings tab that replaced the Help menu.");
+                Require(tabs.TabPages.Cast<TabPage>().Count(tab => tab.Name == "tab_Update") == 1 &&
+                    settings.Controls.Find("updatesControl", true).Length == 1 && settings.Controls.Find("downgradeControl", true).Length == 1 &&
+                    !Find<UpdatesControl>(settings, "updatesControl").Older && Find<UpdatesControl>(settings, "downgradeControl").Older &&
+                    settings.Controls.Find("cb_UpdateChannel", true).Length == 0,
+                    "Settings must hold one Update and one Downgrade control, and no old channel box.");
                 Require(!Find<GroupBox>(settings, "gb_Logs").Visible && Find<TableLayoutPanel>(settings, "tlp_Root").RowStyles[1].Height == 0,
                     "The unrelated log consumes the Updates workspace.");
                 // A hosted page has no standalone minimum: resize the real workspace,
@@ -641,6 +761,11 @@ namespace SPI_Data_Comp_Tool
                 Application.DoEvents();
                 var updates = Find<UpdatesControl>(settings, "updatesControl");
                 RequireUpdateActionsVisible(updates, "Minimum Settings workspace " + owner.Size);
+                settings.ShowDowngrade();
+                Application.DoEvents();
+                Require(tabs.SelectedTab.Name == "tab_Downgrade" && settings.AcceptButton == null && !Find<GroupBox>(settings, "gb_Logs").Visible,
+                    "Downgrade did not open, or Enter / the rules log took its space.");
+                RequireUpdateActionsVisible(Find<UpdatesControl>(settings, "downgradeControl"), "Minimum Settings Downgrade " + owner.Size);
                 settings.ShowRules();
                 Application.DoEvents();
                 Require(tabs.SelectedTab.Name == "tab_Rules" && log.Text == "Synthetic retained rules log" &&

@@ -248,7 +248,8 @@ def generate(spec_path):
     for n in managed:
         nd = info[n][0]
         tp = {"table": "TableLayoutPanel", "flow": "FlowLayoutPanel"}.get(nd.kind) or nd.o["new"]
-        out.append(f"{I}this.{n} = new {qualify(tp)}();")
+        # args: constructor arguments for our own controls, e.g. UpdatesControl(true) for the Downgrade tab.
+        out.append(f"{I}this.{n} = new {qualify(tp)}({nd.o.get('args', '')});")
     containers = [n for n in order if info[n][0].kind in ("table", "flow", "group", "tabs")]
     frozen_containers = [n for n, tp in field_types.items() if frozen(n) and tp.split(".")[-1] in CONTAINERS]
     for n in init_begin:

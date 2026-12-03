@@ -53,8 +53,10 @@
             this.tb_RulesPath = new System.Windows.Forms.TextBox();
             this.btn_ImportRules = new System.Windows.Forms.Button();
             this.lbl_RulesStatus = new System.Windows.Forms.Label();
-            this.tab_Updates = new System.Windows.Forms.TabPage();
-            this.updatesControl = new SPI_Data_Comp_Tool.UpdatesControl();
+            this.tab_Update = new System.Windows.Forms.TabPage();
+            this.updatesControl = new SPI_Data_Comp_Tool.UpdatesControl(false);
+            this.tab_Downgrade = new System.Windows.Forms.TabPage();
+            this.downgradeControl = new SPI_Data_Comp_Tool.UpdatesControl(true);
             this.tab_About = new System.Windows.Forms.TabPage();
             this.pnl_About = new System.Windows.Forms.Panel();
             this.tlp_Logs = new System.Windows.Forms.TableLayoutPanel();
@@ -68,7 +70,8 @@
             this.tlp_Theme.SuspendLayout();
             this.tab_Rules.SuspendLayout();
             this.tlp_Rules.SuspendLayout();
-            this.tab_Updates.SuspendLayout();
+            this.tab_Update.SuspendLayout();
+            this.tab_Downgrade.SuspendLayout();
             this.tab_About.SuspendLayout();
             this.gb_Logs.SuspendLayout();
             this.tlp_Logs.SuspendLayout();
@@ -93,7 +96,8 @@
             this.tabs_Settings.Name = "tabs_Settings";
             this.tabs_Settings.Controls.Add(this.tab_General);
             this.tabs_Settings.Controls.Add(this.tab_Rules);
-            this.tabs_Settings.Controls.Add(this.tab_Updates);
+            this.tabs_Settings.Controls.Add(this.tab_Update);
+            this.tabs_Settings.Controls.Add(this.tab_Downgrade);
             this.tabs_Settings.Controls.Add(this.tab_About);
             this.tabs_Settings.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabs_Settings.TabIndex = 1;
@@ -313,13 +317,13 @@
             this.lbl_RulesStatus.AutoEllipsis = true;
             this.lbl_RulesStatus.TabIndex = 20;
             // 
-            // tab_Updates
+            // tab_Update
             // 
-            this.tab_Updates.Name = "tab_Updates";
-            this.tab_Updates.Text = "Updates";
-            this.tab_Updates.Controls.Add(this.updatesControl);
-            this.tab_Updates.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.tab_Updates.TabIndex = 21;
+            this.tab_Update.Name = "tab_Update";
+            this.tab_Update.Text = "Update";
+            this.tab_Update.Controls.Add(this.updatesControl);
+            this.tab_Update.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
+            this.tab_Update.TabIndex = 21;
             // 
             // updatesControl
             // 
@@ -328,20 +332,35 @@
             this.updatesControl.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
             this.updatesControl.TabIndex = 22;
             // 
+            // tab_Downgrade
+            // 
+            this.tab_Downgrade.Name = "tab_Downgrade";
+            this.tab_Downgrade.Text = "Downgrade";
+            this.tab_Downgrade.Controls.Add(this.downgradeControl);
+            this.tab_Downgrade.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
+            this.tab_Downgrade.TabIndex = 23;
+            // 
+            // downgradeControl
+            // 
+            this.downgradeControl.Name = "downgradeControl";
+            this.downgradeControl.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.downgradeControl.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
+            this.downgradeControl.TabIndex = 24;
+            // 
             // tab_About
             // 
             this.tab_About.Name = "tab_About";
             this.tab_About.Text = "About";
             this.tab_About.Controls.Add(this.pnl_About);
             this.tab_About.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.tab_About.TabIndex = 23;
+            this.tab_About.TabIndex = 25;
             // 
             // pnl_About
             // 
             this.pnl_About.Name = "pnl_About";
             this.pnl_About.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnl_About.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.pnl_About.TabIndex = 24;
+            this.pnl_About.TabIndex = 26;
             // 
             // gb_Logs
             // 
@@ -351,7 +370,7 @@
             this.gb_Logs.Controls.Add(this.tlp_Logs);
             this.gb_Logs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.gb_Logs.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.gb_Logs.TabIndex = 25;
+            this.gb_Logs.TabIndex = 27;
             // 
             // tlp_Logs
             // 
@@ -368,7 +387,7 @@
             this.tlp_Logs.Controls.Add(this.lbl_Progress, 1, 1);
             this.tlp_Logs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Logs.AutoSize = false;
-            this.tlp_Logs.TabIndex = 26;
+            this.tlp_Logs.TabIndex = 28;
             // 
             // rtb_Log
             // 
@@ -378,7 +397,7 @@
             this.rtb_Log.Text = "";
             this.rtb_Log.Dock = System.Windows.Forms.DockStyle.Fill;
             this.rtb_Log.Margin = new System.Windows.Forms.Padding(0, 0, 0, 8);
-            this.rtb_Log.TabIndex = 27;
+            this.rtb_Log.TabIndex = 29;
             // 
             // btn_ClearLogs
             // 
@@ -389,7 +408,7 @@
             this.btn_ClearLogs.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.btn_ClearLogs.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
             this.btn_ClearLogs.Size = new System.Drawing.Size(110, 30);
-            this.btn_ClearLogs.TabIndex = 28;
+            this.btn_ClearLogs.TabIndex = 30;
             // 
             // lbl_Progress
             // 
@@ -398,7 +417,7 @@
             this.lbl_Progress.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.lbl_Progress.AutoSize = true;
             this.lbl_Progress.Margin = new System.Windows.Forms.Padding(12, 0, 0, 0);
-            this.lbl_Progress.TabIndex = 29;
+            this.lbl_Progress.TabIndex = 31;
             // 
             // User_Settings
             // 
@@ -432,8 +451,10 @@
             this.tab_Rules.PerformLayout();
             this.tlp_Rules.ResumeLayout(false);
             this.tlp_Rules.PerformLayout();
-            this.tab_Updates.ResumeLayout(false);
-            this.tab_Updates.PerformLayout();
+            this.tab_Update.ResumeLayout(false);
+            this.tab_Update.PerformLayout();
+            this.tab_Downgrade.ResumeLayout(false);
+            this.tab_Downgrade.PerformLayout();
             this.tab_About.ResumeLayout(false);
             this.tab_About.PerformLayout();
             this.gb_Logs.ResumeLayout(false);
@@ -447,6 +468,10 @@
 
         #endregion
 
+        private System.Windows.Forms.TabPage tab_Update;
+        private System.Windows.Forms.TabPage tab_Downgrade;
+        private SPI_Data_Comp_Tool.UpdatesControl downgradeControl;
+
         private System.Windows.Forms.TabPage tab_About;
         private System.Windows.Forms.Panel pnl_About;
 
@@ -457,8 +482,6 @@
         private System.Windows.Forms.ComboBox cb_Theme;
         private SPI_Data_Comp_Tool.ThemeSwatch swatch_Theme;
         private System.Windows.Forms.Label lbl_ThemeHelp;
-
-        private System.Windows.Forms.TabPage tab_Updates;
         private SPI_Data_Comp_Tool.UpdatesControl updatesControl;
 
         private System.Windows.Forms.TabControl tabs_Settings;

@@ -2,6 +2,10 @@
 
 ## Next version (not released yet)
 
+### New
+
+- Settings now has two tabs, **Update** and **Downgrade**, instead of one Updates list. Update shows only newer versions (filters All, New Release, Beta Updates); Downgrade shows only older ones (All Older Version, Old Beta Version, Old Release Version). The newest release in the list is selected for you. A release update installs straight away; a beta update and every downgrade ask first. <!-- closes: #125 -->
+
 ### Fixed
 
 - Added optional public-trust Authenticode signing and verification for future Windows portable, installed application, setup and uninstall executables. Enabled signing fails closed; unsigned builds are explicitly identified. A real certificate and protected CI provider/runner setup are still required. Signing does not guarantee SmartScreen reputation or suppress every warning. <!-- closes: #113 -->

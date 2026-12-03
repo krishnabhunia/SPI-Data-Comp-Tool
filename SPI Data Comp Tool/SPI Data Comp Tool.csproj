@@ -211,6 +211,7 @@
     <Compile Include="RuntimeRequirements.cs" />
     <Compile Include="UpdateApplyWorker.cs" />
     <Compile Include="UpdatePreferences.cs" />
+    <Compile Include="VersionWindows.cs" />
     <Compile Include="UpdatesControl.cs">
       <SubType>UserControl</SubType>
     </Compile>

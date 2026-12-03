@@ -279,7 +279,7 @@ namespace SPI_Data_Comp_Tool
                 var settings = (User_Settings)page;
                 var tabs = Find<TabControl>(page, "tabs_Settings");
                 var themes = Find<ComboBox>(page, "cb_Theme");
-                Require(tabs.TabPages.Count == 4 && tabs.TabPages[3].Name == "tab_About", "Settings startup did not complete its four sections (About last).");
+                Require(tabs.TabPages.Count == 5 && tabs.TabPages[4].Name == "tab_About", "Settings startup did not complete its five sections (About last).");
                 Require(themes.Items.Count == UiTheme.All.Length && ReferenceEquals(themes.SelectedItem, UiTheme.Current),
                     "Settings startup stopped before initializing the colour-theme picker.");
                 Require(settings.AcceptButton == null && settings.CancelButton == null

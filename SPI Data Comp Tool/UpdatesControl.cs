@@ -9,7 +9,10 @@ using System.Windows.Forms;
 
 namespace SPI_Data_Comp_Tool
 {
-    /// <summary>An explicit check, select, download and install workflow. Opening it never uses the network.</summary>
+    /// <summary>
+    /// An explicit check, select, download and install workflow. Opening it never uses the network. Settings has two:
+    /// Update (only newer versions) and Downgrade (only older versions), each with its own filters (design UD1).
+    /// </summary>
     internal sealed class UpdatesControl : UserControl
     {
         private readonly IUpdateFeed feed;
@@ -20,7 +23,9 @@ namespace SPI_Data_Comp_Tool
         private readonly string currentVersionText;
         private readonly UpdateVersion currentVersion;
         private readonly Func<string, bool> confirmInstall;
-        private readonly ComboBox channel;
+        private readonly bool older;
+        private readonly RadioButton[] filters;
+        private int filter;
         private readonly ListView releases;
         private readonly TextBox notes;
         private readonly Label status;
@@ -31,6 +36,8 @@ namespace SPI_Data_Comp_Tool
         private readonly Button cancel;
         private readonly Button install;
         private readonly List<UpdateRelease> available = new List<UpdateRelease>();
+        // Every compatible published version, the running one included: "Latest" and "Earlier beta" compare with these.
+        private readonly List<UpdateRelease> published = new List<UpdateRelease>();
         private CancellationTokenSource operation;
         private DownloadedUpdate verifiedPackage;
         private string verifiedTag;
@@ -40,17 +47,23 @@ namespace SPI_Data_Comp_Tool
         private bool handingOff;
         private bool disposed;
 
-        public UpdatesControl() : this(new UpdateFeedClient(), new UpdateInstaller(), true)
+        public UpdatesControl() : this(false) { }
+
+        /// <summary>The Settings tab: <paramref name="older"/> = Downgrade, otherwise Update.</summary>
+        public UpdatesControl(bool older) : this(new UpdateFeedClient(), new UpdateInstaller(), !older, older: older)
         {
             ownsFeed = true;
         }
 
         internal UpdatesControl(IUpdateFeed feed, IUpdateInstaller installer, bool persistPreferences = false,
-            string currentVersion = null, bool? is64BitOperatingSystem = null, Func<string, bool> confirmInstall = null)
+            string currentVersion = null, bool? is64BitOperatingSystem = null, Func<string, bool> confirmInstall = null,
+            bool older = false)
         {
+            this.older = older;
             this.feed = feed ?? throw new ArgumentNullException(nameof(feed));
             this.installer = installer ?? throw new ArgumentNullException(nameof(installer));
-            this.persistPreferences = persistPreferences;
+            // Only the Update tab remembers its filter; Downgrade always opens on All Older Version.
+            this.persistPreferences = persistPreferences && !older;
             this.is64BitOperatingSystem = is64BitOperatingSystem ?? Environment.Is64BitOperatingSystem;
             this.currentVersionText = currentVersion ?? AppVersion.Full;
             UpdateVersion parsed;
@@ -60,7 +73,7 @@ namespace SPI_Data_Comp_Tool
             Dock = DockStyle.Fill;
             AutoScroll = true;
             Font = new Font("Segoe UI", 9F);
-            Name = "updatesControl";
+            Name = older ? "downgradeControl" : "updatesControl";
 
             var root = new TableLayoutPanel
             {
@@ -90,17 +103,28 @@ namespace SPI_Data_Comp_Tool
             };
             root.Controls.Add(installed, 0, 0);
             var choices = new FlowLayoutPanel { Name = "flp_UpdateChoices", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0, 0, 0, 8) };
-            choices.Controls.Add(new Label { Text = "Show releases", AutoSize = true, Margin = new Padding(0, 8, 10, 0) });
-            channel = new ComboBox { Name = "cb_UpdateChannel", AccessibleName = "Release channel", DropDownStyle = ComboBoxStyle.DropDownList, Width = 150, Margin = new Padding(0, 4, 10, 0) };
-            channel.Items.AddRange(new object[] { "Normal / stable", "Beta", "All releases" });
-            check = MakeButton("btn_CheckUpdates", "Check for updates", 160);
-            choices.Controls.Add(channel);
+            choices.Controls.Add(new Label { Text = "Show", AutoSize = true, Margin = new Padding(0, 8, 10, 0) });
+            string[] names = VersionWindows.Filters(older);
+            filters = new RadioButton[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                // Chips: one is always on, like the filters of every other app's Update and Downgrade windows.
+                filters[i] = new RadioButton
+                {
+                    Name = "rb_VersionFilter" + i, Text = names[i], AccessibleName = "Show " + names[i],
+                    Appearance = Appearance.Button, AutoSize = true, TextAlign = ContentAlignment.MiddleCenter,
+                    MinimumSize = new Size(96, 30), Margin = new Padding(0, 2, 6, 0), Tag = i,
+                };
+                choices.Controls.Add(filters[i]);
+            }
+            check = MakeButton("btn_CheckUpdates", VersionWindows.CheckText(older), 160);
+            check.Margin = new Padding(10, 0, 8, 0);
             choices.Controls.Add(check);
             root.Controls.Add(choices, 0, 1);
 
             releases = new ListView
             {
-                Name = "lv_UpdateReleases", AccessibleName = "Available versions: select one to download",
+                Name = "lv_UpdateReleases", AccessibleName = older ? "Older versions: select one to download" : "Newer versions: select one to download",
                 Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true,
                 MultiSelect = false, HideSelection = false,
                 Margin = new Padding(0, 0, 0, 8),
@@ -116,7 +140,7 @@ namespace SPI_Data_Comp_Tool
                 Name = "tb_UpdateReleaseNotes", AccessibleName = "Selected version release notes",
                 Dock = DockStyle.Fill, Multiline = true, ReadOnly = true,
                 ScrollBars = ScrollBars.Vertical, WordWrap = true,
-                Text = "Check for updates, then select the exact version you want. No version is selected automatically.",
+                Text = VersionWindows.Hint(older),
             };
             notesGroup.Controls.Add(notes);
             root.Controls.Add(notesGroup, 0, 3);
@@ -128,7 +152,7 @@ namespace SPI_Data_Comp_Tool
             var actions = new FlowLayoutPanel { Name = "flp_UpdateActions", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0, 2, 0, 6) };
             download = MakeButton("btn_DownloadUpdate", "Download selected", 165);
             cancel = MakeButton("btn_CancelUpdate", "Cancel", 90);
-            install = MakeButton("btn_InstallUpdate", "Install && restart", 165);
+            install = MakeButton("btn_InstallUpdate", VersionWindows.InstallText(older), 165);
             actions.Controls.Add(download);
             actions.Controls.Add(cancel);
             actions.Controls.Add(install);
@@ -136,25 +160,34 @@ namespace SPI_Data_Comp_Tool
             status = new Label
             {
                 Name = "lbl_UpdateStatus", AutoSize = true, Dock = DockStyle.Fill,
-                Text = "Select Check for updates. Downloads and installation require your explicit actions.",
+                Text = VersionWindows.Hint(older),
                 Margin = new Padding(0, 0, 0, 4),
             };
             root.Controls.Add(status, 0, 7);
             Controls.Add(root);
 
             initializing = true;
-            try { channel.SelectedIndex = persistPreferences ? (int)UpdatePreferences.Channel : (int)UpdateChannel.Normal; }
-            catch { channel.SelectedIndex = (int)UpdateChannel.Normal; }
-            if (channel.SelectedIndex < 0 || channel.SelectedIndex > 2) channel.SelectedIndex = (int)UpdateChannel.Normal;
+            int first = VersionWindows.All;
+            if (this.persistPreferences)
+            {
+                try { first = VersionWindows.FilterFromChannel(UpdatePreferences.Channel); }
+                catch { first = VersionWindows.All; }
+            }
+            filter = first;
+            filters[first].Checked = true;
             initializing = false;
-            channel.SelectedIndexChanged += (sender, e) => ChangeChannel();
+            foreach (RadioButton button in filters)
+            {
+                RadioButton chip = button;
+                chip.CheckedChanged += (sender, e) => { if (chip.Checked) ChangeFilter((int)chip.Tag); };
+            }
             releases.SelectedIndexChanged += (sender, e) => SelectionChanged();
             check.Click += async (sender, e) => await CheckForUpdatesAsync();
             download.Click += async (sender, e) => await DownloadSelectedAsync();
             cancel.Click += (sender, e) => CancelOperation();
             install.Click += (sender, e) => InstallSelected();
             UpdateButtons();
-            if (persistPreferences && !string.IsNullOrWhiteSpace(UpdatePreferences.InitializationWarning))
+            if (this.persistPreferences && !string.IsNullOrWhiteSpace(UpdatePreferences.InitializationWarning))
                 SetStatus(UpdatePreferences.InitializationWarning);
         }
 
@@ -187,35 +220,50 @@ namespace SPI_Data_Comp_Tool
 
         public void FocusCheckButton() { check.Select(); }
 
-        private void ChangeChannel()
+        /// <summary>True for the Downgrade tab.</summary>
+        internal bool Older { get { return older; } }
+
+        /// <summary>The filter that is on: 0 = All / All Older Version, then the order of <see cref="VersionWindows.Filters"/>.</summary>
+        internal int Filter
         {
-            if (initializing) return;
+            get { return filter; }
+            set
+            {
+                if (value < 0 || value >= filters.Length) throw new ArgumentOutOfRangeException(nameof(value));
+                filters[value].Checked = true;
+            }
+        }
+
+        private void ChangeFilter(int chosen)
+        {
+            if (initializing || chosen == filter) return;
+            filter = chosen;
             ClearVerifiedDownload();
             PopulateReleases();
             if (persistPreferences)
             {
-                try { UpdatePreferences.Channel = (UpdateChannel)channel.SelectedIndex; }
-                catch (Exception ex) { SetStatus("Channel filter changed, but the preference could not be saved. " + ex.Message); }
+                try { UpdatePreferences.Channel = VersionWindows.ChannelFromFilter(chosen); }
+                catch (Exception ex) { SetStatus("Filter changed, but the choice could not be saved. " + ex.Message); }
             }
         }
 
         private void PopulateReleases()
         {
+            string keep = SelectedRelease == null ? null : SelectedRelease.Tag;
+            List<UpdateRelease> shown = VersionWindows.Apply(available, older, filter);
             releases.BeginUpdate();
             try
             {
                 releases.Items.Clear();
-                UpdateRelease latestNormal = available.FirstOrDefault(r => !r.Version.IsBeta);
-                UpdateRelease latestBeta = available.FirstOrDefault(r => r.Version.IsBeta &&
+                UpdateRelease latestNormal = published.FirstOrDefault(r => !r.Version.IsBeta);
+                UpdateRelease latestBeta = published.FirstOrDefault(r => r.Version.IsBeta &&
                     (latestNormal == null || (r.PublishedAt > latestNormal.PublishedAt && r.Version.CompareTo(latestNormal.Version) > 0)));
-                foreach (UpdateRelease release in available)
+                foreach (UpdateRelease release in shown)
                 {
-                    if (channel.SelectedIndex == (int)UpdateChannel.Normal && release.Version.IsBeta) continue;
-                    if (channel.SelectedIndex == (int)UpdateChannel.Beta && !release.Version.IsBeta) continue;
                     var labels = new List<string>();
-                    if (currentVersion != null && currentVersion.CompareTo(release.Version) == 0) labels.Add("Current");
-                    if (ReferenceEquals(release, latestNormal)) labels.Add("Latest normal");
-                    if (ReferenceEquals(release, latestBeta)) labels.Add("Latest beta");
+                    // "Latest" only means something among newer versions; an older one is never recommended.
+                    if (!older && ReferenceEquals(release, latestNormal)) labels.Add("Latest release");
+                    if (!older && ReferenceEquals(release, latestBeta)) labels.Add("Latest beta");
                     if (EarlierBetaWarning(release).Length > 0) labels.Add("Earlier beta");
                     var item = new ListViewItem("v" + release.Version) { Tag = release };
                     item.SubItems.Add(release.Version.IsBeta ? "Beta" : "Normal");
@@ -224,6 +272,16 @@ namespace SPI_Data_Comp_Tool
                     releases.Items.Add(item);
                 }
                 releases.SelectedIndices.Clear();
+                // Approved UD1: the newest installable release is selected for you; you can still pick another.
+                UpdateRelease preselected = VersionWindows.Preselect(shown, keep);
+                foreach (ListViewItem item in releases.Items)
+                {
+                    if (!ReferenceEquals(item.Tag, preselected)) continue;
+                    item.Selected = true;
+                    item.Focused = true;
+                    item.EnsureVisible();
+                    break;
+                }
             }
             finally { releases.EndUpdate(); }
             SelectionChanged();
@@ -245,9 +303,9 @@ namespace SPI_Data_Comp_Tool
                 progress.Style = ProgressBarStyle.Continuous;
                 progressText.Text = "No verified download selected";
                 if (selected != null)
-                    SetStatus("v" + selected.Version + " selected. Download this version before installing it.");
+                    SetStatus("v" + selected.Version + " selected. Download this version before " + (older ? "going back to it." : "installing it."));
                 else if (!checkedReleases)
-                    SetStatus("Select Check for updates. Nothing has been downloaded or installed.");
+                    SetStatus(VersionWindows.Hint(older));
                 else ShowReleaseListStatus();
             }
             UpdateButtons();
@@ -255,7 +313,7 @@ namespace SPI_Data_Comp_Tool
 
         private string EarlierBetaWarning(UpdateRelease release)
         {
-            UpdateRelease latestNormal = available.FirstOrDefault(r => !r.Version.IsBeta);
+            UpdateRelease latestNormal = published.FirstOrDefault(r => !r.Version.IsBeta);
             if (release == null || !release.Version.IsBeta || latestNormal == null) return string.Empty;
             if (release.PublishedAt < latestNormal.PublishedAt)
                 return "Earlier beta: published before normal v" + latestNormal.Version + "; it may lack later fixes.";
@@ -269,8 +327,8 @@ namespace SPI_Data_Comp_Tool
         private void ShowReleaseListStatus()
         {
             SetStatus(releases.Items.Count == 0
-                ? "No compatible published versions match this channel. Try another channel or check again later."
-                : releases.Items.Count + " compatible versions shown. Select one explicitly; nothing has been downloaded.");
+                ? VersionWindows.Empty(older, filter, currentVersion != null)
+                : VersionWindows.Status(older, releases.Items.Count, SelectedRelease));
         }
 
         private void ShowUnverifiedOutcome(string message, string progressMessage)
@@ -314,10 +372,11 @@ namespace SPI_Data_Comp_Tool
         internal async Task CheckForUpdatesAsync()
         {
             if (disposed || handingOff) return;
-            CancellationTokenSource captured = BeginOperation("Checking published releases on GitHub…");
+            CancellationTokenSource captured = BeginOperation(older ? "Checking older published versions on GitHub…" : "Checking newer published versions on GitHub…");
             CancellationToken token = captured.Token;
             checkedReleases = false;
             available.Clear();
+            published.Clear();
             PopulateReleases();
             try
             {
@@ -329,13 +388,16 @@ namespace SPI_Data_Comp_Tool
                     return;
                 }
                 var seen = new HashSet<string>(StringComparer.Ordinal);
+                var compatible = new List<UpdateRelease>();
                 foreach (UpdateRelease release in found ?? new List<UpdateRelease>())
                 {
                     if (release != null && release.Version != null && !string.IsNullOrWhiteSpace(release.Tag) &&
                         release.IsCompatible(installer.Installation.Kind, is64BitOperatingSystem) && seen.Add(release.Tag))
-                        available.Add(release);
+                        compatible.Add(release);
                 }
-                available.Sort((left, right) => right.Version.CompareTo(left.Version));
+                // Update lists only newer versions, Downgrade only older ones; the running version is in neither.
+                published.AddRange(VersionWindows.Side(compatible, null, false));
+                available.AddRange(VersionWindows.Side(compatible, currentVersion, older));
                 checkedReleases = true;
                 PopulateReleases();
                 progress.Value = 100;
@@ -445,6 +507,16 @@ namespace SPI_Data_Comp_Tool
                 string reason;
                 if (!installer.CanInstall(out reason)) { SetStatus(reason); return; }
                 UpdateRelease selected = SelectedRelease;
+                if (!VersionWindows.Asks(selected, older))
+                {
+                    // A release update needs no question (UD1): you chose it and downloaded it on purpose.
+                    if (!DownloadMatchesSelection() || !installer.CanInstall(out reason)) { SetStatus(reason ?? "The selected package changed; download it again."); return; }
+                    handingOff = true;
+                    UpdateButtons();
+                    SetStatus("Installing v" + selected.Version + ". SPI will close after the updater is ready…");
+                    installer.InstallAndRestart(verifiedPackage, FindForm());
+                    return;
+                }
                 string direction = currentVersion == null ? "The current build version cannot be compared automatically." :
                     selected.Version.CompareTo(currentVersion) < 0 ? "This is a DOWNGRADE. Older versions may not support your current settings or data." :
                     selected.Version.CompareTo(currentVersion) == 0 ? "This reinstalls the current version." : "This updates the current version.";
@@ -455,7 +527,7 @@ namespace SPI_Data_Comp_Tool
                     Environment.NewLine + "Packages are currently unsigned. Windows may show a UAC or SmartScreen prompt; verify the publisher/source before accepting." +
                     Environment.NewLine + "A checksum verifies download integrity, not publisher signing.";
                 bool confirmed = confirmInstall != null ? confirmInstall(message) : MessageBox.Show(FindForm(), message,
-                    "Confirm selected update", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+                    older ? "Confirm downgrade" : "Confirm beta update", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
                 if (!confirmed) { SetStatus("Installation cancelled. Your current version is unchanged."); return; }
                 if (!DownloadMatchesSelection() || !installer.CanInstall(out reason)) { SetStatus(reason ?? "The selected package changed; download it again."); return; }
                 handingOff = true;
@@ -475,7 +547,7 @@ namespace SPI_Data_Comp_Tool
         {
             bool idle = operation == null && !handingOff;
             check.Enabled = idle;
-            channel.Enabled = idle;
+            foreach (RadioButton chip in filters) chip.Enabled = idle;
             releases.Enabled = idle;
             download.Enabled = idle && SelectedRelease != null;
             cancel.Enabled = operation != null && !operation.IsCancellationRequested;
