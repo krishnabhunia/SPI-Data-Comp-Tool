@@ -29,7 +29,10 @@ WINDOWS = {
 }
 
 # windows without a generated layout attach the strip at run time
-ATTACHED = ("CustomisedExcel.cs",)
+ATTACHED = ()
+
+# windows built in code add their own strip
+CODE_BUILT = ("CustomisedExcel.cs",)
 
 
 class ControlledSteps(unittest.TestCase):
@@ -58,6 +61,12 @@ class ControlledSteps(unittest.TestCase):
                 src = read(name)
                 self.assertIn("new StepFlow(this, StepStrip.Attach(this))", src)
                 self.assertIn("BuildSteps();", src)
+        for name in CODE_BUILT:
+            with self.subTest(window=name):
+                src = read(name)
+                self.assertIn('new StepStrip { Name = "step_Strip", Dock = DockStyle.Top }', src)
+                self.assertIn("new StepFlow(this, step_Strip)", src)
+                self.assertIn("BuildSteps();", src)
         attach = body(read("StepFlow.cs"), "internal static StepStrip Attach(Form form)")
         self.assertIn("c.Dock == DockStyle.None", attach)
         self.assertIn("body.BringToFront();", attach)
@@ -65,7 +74,7 @@ class ControlledSteps(unittest.TestCase):
     def test_report_windows_lock_their_later_steps(self):
         cases = {
             "SQL_DB_To_Excel.cs": [('"Load tables"', "btn_Connect"), ('"Export"', "btn_ExportToExcel")],
-            "CustomisedExcel.cs": [('"Columns"', "checkedListBox1"), ('"Create"', "btn_CreateExcel")],
+            "CustomisedExcel.cs": [('"Columns"', "gb_Columns"), ('"Rows"', "gb_Rows"), ('"Save"', "btn_CreateExcel")],
         }
         for name, pairs in cases.items():
             steps = body(read(name), "private void BuildSteps()")

@@ -46,7 +46,7 @@ namespace SPI_Data_Comp_Tool
             check("Compare databases: shown profile selection and password edits advance without manual refresh", ProfileSelectionSteps);
             check("Compare list tables: steps follow the Databases / Excel folders tab", ListSteps);
             check("Export database to Excel: load tables, tick tables, export", ExportSteps);
-            check("Customised Excel: workbook, columns, create", CustomisedSteps);
+            check("Export from a workbook: workbook, columns, rows, save", CustomisedSteps);
             check("step strip is readable in every theme", StripColours);
 
             lines.Add(failed == 0 ? "step checks passed" : failed + " step check(s) failed");
@@ -484,25 +484,57 @@ namespace SPI_Data_Comp_Tool
 
         private static void CustomisedSteps()
         {
-            using (var form = new CustomisedExcel())
+            string folder = Path.Combine(Path.GetTempPath(), "spi-export-steps-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "steps.xlsx");
+            try
             {
-                form.CreateControl();
-                StepFlow flow = Get<StepFlow>(form, "steps");
-                Require(form.Controls.Find("step_Strip", false).Length == 1, "the step strip was not attached");
-                flow.Refresh();
-                Open(form, "btn_ReadExcel");
-                Locked(form, "checkedListBox1", "btn_CreateExcel");
-                var data = new DataSet();
-                data.Tables.Add(new DataTable("Rules"));
-                data.Tables[0].Columns.Add("A");
-                Set(form, "dsCustomisedExcel", data);
-                var columns = Find<CheckedListBox>(form, "checkedListBox1");
-                columns.Items.Add("A");
-                flow.Refresh();
-                Open(form, "checkedListBox1");
-                Locked(form, "btn_CreateExcel");
-                columns.SetItemChecked(0, true); flow.Refresh();
-                Open(form, "btn_CreateExcel");
+                OfficeOpenXml.ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.Commercial;
+                using (var package = new OfficeOpenXml.ExcelPackage())
+                {
+                    var sheet = package.Workbook.Worksheets.Add("Data");
+                    sheet.Cells[1, 1].Value = "A";
+                    sheet.Cells[1, 2].Value = "B";
+                    for (int r = 2; r <= 11; r++) { sheet.Cells[r, 1].Value = r; sheet.Cells[r, 2].Value = "v" + r; }
+                    package.SaveAs(new FileInfo(path));
+                }
+                using (var form = new CustomisedExcel())
+                {
+                    form.CreateControl();
+                    StepFlow flow = Get<StepFlow>(form, "steps");
+                    Require(form.Controls.Find("step_Strip", false).Length == 1, "the step strip was not attached");
+                    Require(flow.Steps.Count == 4, "the export should have four steps: Workbook, Columns, Rows, Save");
+                    flow.Refresh();
+                    Open(form, "btn_ReadExcel");
+                    Locked(form, "gb_Columns", "gb_Rows", "btn_CreateExcel");
+                    WorkbookExport opened = WorkbookExport.Open(path);
+                    form.ShowWorkbook(opened, CustomisedExcel.FirstLayouts(opened));
+                    flow.Refresh();
+                    Open(form, "gb_Columns");
+                    Locked(form, "gb_Rows", "btn_CreateExcel");
+                    var columns = Find<CheckedListBox>(form, "checkedListBox1");
+                    Require(columns.Items.Count == 2, "both columns of the sheet should be listed");
+                    columns.SetItemChecked(1, true); flow.Refresh();
+                    Open(form, "gb_Rows");                       // all rows is a valid choice
+                    Open(form, "btn_CreateExcel");
+                    Find<RadioButton>(form, "rb_TopRows").Checked = true;
+                    Find<TextBox>(form, "txt_TopRows").Text = "11";   // only 10 data rows
+                    flow.Refresh();
+                    Locked(form, "btn_CreateExcel");
+                    Require(Find<Label>(form, "lbl_RowsProblem").Text.Contains("1 to 10"), "a wrong row count must be explained beside the field");
+                    Find<TextBox>(form, "txt_TopRows").Text = "3";
+                    flow.Refresh();
+                    Open(form, "btn_CreateExcel");
+                    Require(Find<DataGridView>(form, "dgv_Preview").Rows.Count == 3, "the preview should show the 3 rows that will be saved");
+                    // a new header row keeps the ticks that still fit (R2)
+                    form.ShowLayout(opened.Layout("Data", 1));
+                    flow.Refresh();
+                    Require(columns.CheckedItems.Count == 1 && columns.CheckedItems[0].ToString() == "B", "ticked columns that still exist must stay ticked");
+                }
+            }
+            finally
+            {
+                try { Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 
