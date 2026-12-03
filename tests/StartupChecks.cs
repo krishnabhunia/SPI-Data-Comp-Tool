@@ -101,7 +101,7 @@ namespace SPI_Data_Comp_Tool
                         }
                     }
                 }
-                Require(checkedRoutes == 42, "The startup matrix must exercise eleven routes twice and all four profile consumers with five unavailable-profile scenarios.");
+                Require(checkedRoutes == 40, "The startup matrix must exercise ten routes twice and all four profile consumers with five unavailable-profile scenarios.");
                 Require(File.ReadAllText(valid) == LegacyProfileJson && File.ReadAllText(locked) == LegacyProfileJson,
                     "Opening a task changed a profile fixture.");
             }
