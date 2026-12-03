@@ -307,6 +307,14 @@ namespace SPI_Data_Comp_Tool
                     Rejected(() => customised.ValidateOutput());                     // never overwrite the source
                     Find<TextBox>(customised, "txt_Output").Text = Path.Combine(folder, "out.xlsx");
                     customised.ValidateOutput();
+                    // the narrowest workspace (1,000 px window minus the 235 px rail) still shows every column tool
+                    customised.ClientSize = new System.Drawing.Size(765, 700);
+                    customised.PerformLayout();
+                    foreach (Control tool in new Control[] { Find<ComboBox>(customised, "cb_ColumnOrder"), Find<Label>(customised, "lbl_ColumnCount") })
+                    {
+                        tool.Parent.PerformLayout();
+                        Require(tool.Right <= tool.Parent.ClientSize.Width, tool.Name + " is cut off in the narrowest workspace.");
+                    }
                     Find<TextBox>(customised, "txt_FindColumn").Text = "zzz";
                     Require(columns.Items.Count == 0 && customised.SelectedColumns().Count == 1, "Find must narrow the list without losing ticks.");
                 }

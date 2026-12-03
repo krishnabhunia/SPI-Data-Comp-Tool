@@ -209,15 +209,18 @@ namespace SPI_Data_Comp_Tool
             gb_Workbook.Controls.Add(workbookGrid);
 
             // 2. Columns
-            var columnsGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
+            // two short tool lines, so nothing is cut off when the workspace is at its narrowest
+            var columnsGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
             columnsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            columnsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             columnsGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var findLabel = new Label { Text = "Find", AutoSize = true, Margin = new Padding(3, 9, 3, 0) };
-            var orderLabel = new Label { Text = "Column order", AutoSize = true, Margin = new Padding(14, 9, 3, 0) };
+            var orderLabel = new Label { Text = "Column order", AutoSize = true, Margin = new Padding(3, 7, 3, 0) };
             txt_FindColumn.Margin = new Padding(3, 6, 6, 3);
-            cb_ColumnOrder.Margin = new Padding(3, 6, 3, 3);
-            columnsGrid.Controls.Add(Line(findLabel, txt_FindColumn, btn_SelectAllColumns, btn_ClearColumns, lbl_ColumnCount, orderLabel, cb_ColumnOrder), 0, 0);
-            columnsGrid.Controls.Add(checkedListBox1, 0, 1);
+            cb_ColumnOrder.Margin = new Padding(3, 3, 3, 3);
+            columnsGrid.Controls.Add(Line(findLabel, txt_FindColumn, btn_SelectAllColumns, btn_ClearColumns, lbl_ColumnCount), 0, 0);
+            columnsGrid.Controls.Add(Line(orderLabel, cb_ColumnOrder), 0, 1);
+            columnsGrid.Controls.Add(checkedListBox1, 0, 2);
             gb_Columns.Controls.Add(columnsGrid);
 
             // 3. Rows
@@ -262,7 +265,7 @@ namespace SPI_Data_Comp_Tool
             resultGrid.Controls.Add(Line(btn_OpenFile, btn_OpenFolder, btn_ExportAnother), 0, 4);
             gb_Result.Controls.Add(resultGrid);
 
-            var heights = new[] { 140, 280, 190, 200, 210, 46, 0, 52 };
+            var heights = new[] { 140, 316, 190, 200, 210, 46, 0, 52 };
             page.RowCount = heights.Length;
             page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             foreach (int height in heights) page.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
