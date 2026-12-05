@@ -82,7 +82,8 @@ namespace SPI_Data_Comp_Tool
                 lb.Items.Clear();
                 DataColumnCollection dcc = dt_check.Columns;
 
-                foreach (DataColumn dc in dt_returnDataTable.Columns)
+                // a copy of the list: removing a column while walking the collection itself stops at the first removal
+                foreach (DataColumn dc in dt_returnDataTable.Columns.Cast<DataColumn>().ToArray())
                 {
                     if (!(dcc.Contains(dc.ColumnName.ToString())))
                     {

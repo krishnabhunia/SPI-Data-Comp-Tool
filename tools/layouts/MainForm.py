@@ -4,6 +4,7 @@ from layout_gen import C, T, G
 DESIGNER = "MainForm.Designer.cs"
 CLEAN_WHITESPACE = True
 FORM_NAME = "MainForm"
+TITLE = "Tallix"
 CLIENT = (1000, 640)
 MINIMUM = (840, 570)
 FORM_PADDING = 0
@@ -26,7 +27,7 @@ DROP = [
 ]
 
 TEXTS = {
-    "lbl_Title": "SPI Data Comparison Tool",
+    "lbl_Title": "Tallix",
     "lbl_Subtitle": "Oracle, SQL Server and Excel — compare and export",
     "lbl_LoginStatus": "Ready",
 }

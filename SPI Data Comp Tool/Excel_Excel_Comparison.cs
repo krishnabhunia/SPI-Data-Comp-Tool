@@ -357,7 +357,7 @@ namespace SPI_Data_Comp_Tool
 
         // ------------------------------------------------------------------ sheets (every sheet is offered, not only the first)
         /// <summary>Every usable sheet of one workbook, with the reasons the other sheets cannot be used.</summary>
-        private sealed class LoadedSheets
+        internal sealed class LoadedSheets
         {
             internal DataSet Sheets;
             internal List<string> Skipped;
@@ -368,7 +368,7 @@ namespace SPI_Data_Comp_Tool
         private bool fillingSheets;
 
         /// <summary>Reads every sheet of an Excel-type file as text. A sheet whose first row cannot be its headers is skipped, not fatal.</summary>
-        private static LoadedSheets LoadAllSheets(string path)
+        internal static LoadedSheets LoadAllSheets(string path)
         {
             var skipped = new List<string>();
             DataSet loaded = ReadExcel.LoadWorkbook(path, null, false, skipped);
@@ -376,7 +376,7 @@ namespace SPI_Data_Comp_Tool
         }
 
         /// <summary>Lists the sheets of both workbooks. An earlier choice is kept when that sheet still exists; otherwise the first sheet, and in Target the sheet with the Source sheet's name.</summary>
-        private void ShowSheets(LoadedSheets source, LoadedSheets target, OpenFileDialogData sourceFile, OpenFileDialogData targetFile)
+        internal void ShowSheets(LoadedSheets source, LoadedSheets target, OpenFileDialogData sourceFile, OpenFileDialogData targetFile)
         {
             string sourceBefore = cb_SourceSheet.SelectedItem as string, targetBefore = cb_TargetSheet.SelectedItem as string;
             DataSet oldSource = sourceSheets, oldTarget = targetSheets;
@@ -443,7 +443,7 @@ namespace SPI_Data_Comp_Tool
         /// Uses the two chosen sheets: fills the key and column lists from them and keeps the ticks whose names still exist (R2).
         /// False when a chosen sheet cannot be compared; the reason is shown and the later steps stay locked.
         /// </summary>
-        private bool ApplySheets(List<string> keysBefore, List<string> columnsBefore, List<string> targetColumnsBefore, out string restoredText)
+        internal bool ApplySheets(List<string> keysBefore, List<string> columnsBefore, List<string> targetColumnsBefore, out string restoredText)
         {
             restoredText = string.Empty;
             int sourceIndex = cb_SourceSheet.SelectedIndex, targetIndex = cb_TargetSheet.SelectedIndex;
@@ -487,6 +487,12 @@ namespace SPI_Data_Comp_Tool
             lbl_SecondExcelFileName.Text = secondExcel;
             dt_firstTable = common_Data.getCommonColumns(ds.Tables[0], ds.Tables[1], lb_IgnoreTable1);
             dt_secondTable = common_Data.getCommonColumns(ds.Tables[1], ds.Tables[0], lb_IgnoreTable2);
+            if (!cb_MultiReference.Checked && dt_firstTable.Columns.Count == 0)
+            {
+                // nothing can be a key or be compared; the two Ignored lists show the column names of each sheet
+                NoSheets("The " + SheetWords() + " have no column name in common. Choose another sheet, or tick Different column names / RefID comparison.");
+                return false;
+            }
             boolValidate = false;
             boolSelectedBothFile = true;
             if (cb_MultiReference.Checked)
@@ -506,7 +512,8 @@ namespace SPI_Data_Comp_Tool
                     toggleCheckBoxCheckedState();
                     restoredText = kept > 0 ? " Earlier keys and columns that still exist are ticked again." : " None of the earlier keys or columns exist in these sheets.";
                 }
-                else if (clb_firstExcel.Items.Count > 0) cb_select_first_clb.Checked = true;
+                // nothing to keep: start with every column ticked, as after a first load
+                if (clb_firstExcel.CheckedItems.Count == 0 && clb_firstExcel.Items.Count > 0) cb_select_first_clb.Checked = true;
             }
             lbl_Parameter.Text = "Rows: " + source.Rows.Count + "; Columns: " + source.Columns.Count;
             return true;

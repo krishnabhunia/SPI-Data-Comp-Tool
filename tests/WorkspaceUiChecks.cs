@@ -419,7 +419,7 @@ namespace SPI_Data_Comp_Tool
                 { "reports.excel", typeof(CustomisedExcel) },
             };
             Require(WorkspaceCatalog.Modes.Select(mode => mode.Key).SequenceEqual(types.Keys), "The modes changed.");
-            using (var workspace = new WorkspaceForm(WorkspaceCatalog.Tasks, "SPI Data Comparison"))
+            using (var workspace = new WorkspaceForm(WorkspaceCatalog.Tasks, "Tallix"))
             {
                 workspace.ShowInTaskbar = false;
                 workspace.Show();
@@ -781,7 +781,7 @@ namespace SPI_Data_Comp_Tool
 
         private static void CheckShellUpdaterPolicy()
         {
-            using (var shell = new WorkspaceForm(WorkspaceCatalog.Tasks, "SPI Data Comparison"))
+            using (var shell = new WorkspaceForm(WorkspaceCatalog.Tasks, "Tallix"))
             {
                 shell.ShowInTaskbar = false;
                 shell.Show();

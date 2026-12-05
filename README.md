@@ -1,6 +1,11 @@
-# SPI Data Comparison Tool
+# Tallix
 
-Generic Windows Forms (.NET Framework 4.8) desktop utility for database and Excel comparison, workbook audits and data exports. It works against Oracle and SQL Server.
+Tallix (called *SPI Data Comparison Tool* up to v4.x) is a generic Windows Forms (.NET Framework 4.8) desktop utility for database and Excel comparison, workbook audits and data exports. It works against Oracle and SQL Server and opens every Excel-type file: `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.xlsb`, `.csv`, `.tsv` and `.txt`.
+
+| SrNo. | What kept the old name | Why |
+|---|---|---|
+| 1 | The repository, the solution and project folders, the installed exe (`SPI Data Comp Tool.exe`) and the release files (`SPI_Data_Comp_Tool_<version>…`) | Copies that are already installed find their updates by these names |
+| 2 | The settings folders under `%AppData%` and `%LocalAppData%` | Themes, update choices, profiles and logs stay where they are |
 
 Windows releases remain unsigned until a public-trust certificate and secure CI signing provider are configured. See [Windows publisher signing and required setup](docs/WINDOWS_SIGNING.md); signatures cannot guarantee SmartScreen reputation.
 

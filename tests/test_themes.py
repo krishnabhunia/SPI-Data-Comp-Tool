@@ -71,7 +71,7 @@ class Themes(unittest.TestCase):
         main = code("MainForm.cs")
         designer = code("MainForm.Designer.cs")
         # The shell's rail (every catalog task, listed once) is the only way to open a task.
-        self.assertIn('new WorkspaceForm(WorkspaceCatalog.Tasks, "SPI Data Comparison")', main)
+        self.assertIn('new WorkspaceForm(WorkspaceCatalog.Tasks, "Tallix")', main)
         self.assertIn("new WorkspaceNavigator(WorkspaceCatalog.Tasks, OpenInShell)", main)
         for removed in ("btn_Workspace", "menuStrip", "ToolStripMenuItem", "AboutBox1", "ModifierKeys"):
             with self.subTest(removed=removed):

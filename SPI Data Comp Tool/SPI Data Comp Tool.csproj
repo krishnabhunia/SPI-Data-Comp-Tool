@@ -182,6 +182,9 @@
     </Compile>
     <Compile Include="WorkbookExport.cs" />
     <Compile Include="WorkbookFormats.cs" />
+    <Compile Include="ColumnArranger.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="CustomisedExcel.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -299,6 +302,9 @@
     </Compile>
     <Compile Include="..\tests\ExcelFormValidationChecks.cs">
       <Link>Tests\ExcelFormValidationChecks.cs</Link>
+    </Compile>
+    <Compile Include="..\tests\FormatAndColumnChecks.cs">
+      <Link>Tests\FormatAndColumnChecks.cs</Link>
     </Compile>
     <Compile Include="..\tests\UpdateFeedChecks.cs">
       <Link>Tests\UpdateFeedChecks.cs</Link>

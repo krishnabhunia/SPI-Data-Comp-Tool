@@ -78,7 +78,7 @@ class WorkspaceContracts(unittest.TestCase):
 
     def test_one_rail_is_the_only_way_to_open_a_task(self):
         main = source("MainForm.cs")
-        self.assertIn('new WorkspaceForm(WorkspaceCatalog.Tasks, "SPI Data Comparison")', main)
+        self.assertIn('new WorkspaceForm(WorkspaceCatalog.Tasks, "Tallix")', main)
         self.assertIn('shell.OpenTask("settings.preferences")', main)
         self.assertIn("shell.TryPrepareWorkspaceClose(e.CloseReason)", main)
         self.assertIn("workspaces.TryPrepareCloseAll(e.CloseReason)", main)

@@ -105,7 +105,7 @@
             // lbl_Title
             //
             this.lbl_Title.Name = "lbl_Title";
-            this.lbl_Title.Text = "SPI Data Comparison Tool";
+            this.lbl_Title.Text = "Tallix";
             this.lbl_Title.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.lbl_Title.AutoSize = true;
             this.lbl_Title.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
@@ -181,7 +181,7 @@
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;
             this.Name = "MainForm";
-            this.Text = "SPI Data Comparison Tool";
+            this.Text = "Tallix";
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1000, 640);

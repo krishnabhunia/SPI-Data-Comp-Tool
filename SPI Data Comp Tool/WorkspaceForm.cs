@@ -43,13 +43,16 @@ namespace SPI_Data_Comp_Tool
         {
         }
 
+        /// <summary>The name of the app, as windows, installers and documents show it.</summary>
+        internal const string AppName = "Tallix";
+
         private WorkspaceForm(WorkspaceKind workspace, List<WorkspaceTask> orderedTasks, string title, bool grouped)
         {
             Workspace = workspace;
             Grouped = grouped;
             shellTitle = title;
             tasks = orderedTasks.ToDictionary(item => item.Key);
-            Text = title + " — SPI";
+            Text = title == AppName ? title : title + " — " + AppName;
             Name = "Workspace_" + workspace;
             Font = new Font("Segoe UI", 9F);
             AutoScaleMode = AutoScaleMode.Font;

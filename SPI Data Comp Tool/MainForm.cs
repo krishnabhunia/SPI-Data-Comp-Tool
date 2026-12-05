@@ -24,7 +24,7 @@ namespace SPI_Data_Comp_Tool
             lbl_LoginStatus.Text = GlobalDebug.ISGlobalDebug(Environment.UserName, string.Empty) ? "Developer mode" : "Ready";
             InitializeUpdates();
 
-            shell = new WorkspaceForm(WorkspaceCatalog.Tasks, "SPI Data Comparison") { Name = "workspaceShell" };
+            shell = new WorkspaceForm(WorkspaceCatalog.Tasks, "Tallix") { Name = "workspaceShell" };
             workspaces = new WorkspaceNavigator(WorkspaceCatalog.Tasks, OpenInShell);
             shell.NavigateTask = (task, separate) => separate ? workspaces.Open(this, task.Key, true) : shell.OpenTask(task.Key);
             shell.TopLevel = false;
@@ -83,7 +83,7 @@ namespace SPI_Data_Comp_Tool
                     .Any(workspace => !workspace.TryPrepareWorkspaceClose(e.CloseReason))))
             {
                 e.Cancel = true;
-                lbl_LoginStatus.Text = "Finish or cancel active tasks before closing SPI.";
+                lbl_LoginStatus.Text = "Finish or cancel active tasks before closing Tallix.";
             }
         }
 

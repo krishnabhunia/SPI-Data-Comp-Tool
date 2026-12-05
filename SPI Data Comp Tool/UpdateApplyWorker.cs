@@ -122,8 +122,8 @@ namespace SPI_Data_Comp_Tool
                 }
                 MessageBox.Show("The update did not complete. " + message +
                     (stage == null ? string.Empty : "\r\nBackups and diagnostics: " + stage) +
-                    "\r\nNo process was forcibly closed. Review the result before restarting SPI manually.",
-                    "SPI update", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "\r\nNo process was forcibly closed. Review the result before restarting Tallix manually.",
+                    "Tallix update", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return true;
         }
@@ -205,7 +205,7 @@ namespace SPI_Data_Comp_Tool
             RejectReparsePoints(manifest.TargetExecutable);
             var original = AssemblyName.GetAssemblyName(manifest.TargetExecutable);
             if (original.Name != Assembly.GetExecutingAssembly().GetName().Name || original.Version.ToString() != manifest.CurrentAssemblyVersion)
-                throw new InvalidDataException("The target is not the original SPI application.");
+                throw new InvalidDataException("The target is not the original Tallix application.");
             VerifyHash(manifest.TargetExecutable, manifest.HelperSha256);
         }
 
@@ -281,7 +281,7 @@ namespace SPI_Data_Comp_Tool
                         if (module == null)
                         {
                             if (IsLikelySpiProcess(name) || string.Equals(name, Path.GetFileNameWithoutExtension(executable), StringComparison.OrdinalIgnoreCase))
-                                throw new InvalidOperationException("An SPI process has no inspectable executable module.");
+                                throw new InvalidOperationException("A Tallix process has no inspectable executable module.");
                             continue;
                         }
                         string path = module.FileName;
@@ -299,10 +299,10 @@ namespace SPI_Data_Comp_Tool
                         // Inaccessible system processes are unrelated; a likely SPI process is not
                         // assumed safe merely because its executable path cannot be inspected.
                         if (sameFolder || IsLikelySpiProcess(name) || string.Equals(name, Path.GetFileNameWithoutExtension(executable), StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidOperationException("Another SPI process could not be inspected safely. Close it before updating.");
+                            throw new InvalidOperationException("Another Tallix process could not be inspected safely. Close it before updating.");
                     }
                     if (sharedInstallation)
-                        throw new InvalidOperationException("Another SPI instance shares this application folder. Save its work and close it before updating.");
+                        throw new InvalidOperationException("Another Tallix instance shares this application folder. Save its work and close it before updating.");
                 }
         }
 

@@ -672,7 +672,7 @@ jobs:
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${assets[@]}" --clobber
           else
-            flags=(--title "SPI Data Comparison Tool ${VERSION}" --generate-notes --notes-file "${RUNNER_TEMP}/release-notes.md" --target "${SHA}")
+            flags=(--title "Tallix ${VERSION}" --generate-notes --notes-file "${RUNNER_TEMP}/release-notes.md" --target "${SHA}")
             if [ "${PRE}" = "true" ]; then flags+=(--prerelease); else flags+=(--latest); fi
             gh release create "${TAG}" "${assets[@]}" "${flags[@]}"
           fi

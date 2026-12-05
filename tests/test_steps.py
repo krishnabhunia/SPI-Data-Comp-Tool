@@ -111,7 +111,7 @@ class ControlledSteps(unittest.TestCase):
         self.assertIn("ApplySheets(keysBefore, columnsBefore, targetColumnsBefore, out restoredText)", load)
         chosen = body(read("Excel_Excel_Comparison.cs"), "private void SheetChosen(")
         self.assertIn("ApplySheets(keysBefore, columnsBefore, targetColumnsBefore, out restoredText)", chosen)
-        excel = body(read("Excel_Excel_Comparison.cs"), "private bool ApplySheets(")
+        excel = body(read("Excel_Excel_Comparison.cs"), "internal bool ApplySheets(")
         self.assertIn("StepFlow.Restore(clb_reference_ID, keysBefore)", excel)
         self.assertIn("StepFlow.Restore(clb_firstExcel, columnsBefore)", excel)
         db = body(read("DB Comparison.cs"), "private void btn_Connect_Reference_ID_Click(")
