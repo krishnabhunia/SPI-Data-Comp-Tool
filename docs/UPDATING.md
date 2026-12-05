@@ -68,7 +68,7 @@ When the selected version's `user.config` already existed (a beta followed by th
 
 | SrNo. | Version you run | What happens |
 |---|---|---|
-| 1 | Any version after 4.10.0 | The file is rebuilt when Tallix starts. Only the line breaks between elements change; no saved value changes, and a file that is not in exactly this state is left alone. Updates made by this version write the normal layout whether or not the file exists. |
+| 1 | Any version after 4.10.0 | The file is rebuilt when Tallix starts, before the first setting is read. Only the line breaks between elements change; no saved value changes, and a file that is not in exactly this state is left alone. Updates made by this version write the normal layout whether or not the file exists. |
 | 2 | 4.10.0 | Close Tallix, open `%LocalAppData%\Krishna_Bhunia`, open the folder whose name starts with `SPI_Data_Comp_Tool.exe_Url_`, then `4.10.0.0`, and rename `user.config` to `user.config.old`. The next time it starts, Tallix reads the preferences back from its own copy under `%LocalAppData%\SPI Data Comp Tool\Updates`, or from the previous version's settings when that copy does not exist. |
 
 The update helper waits for the exact parent process to exit; it does not kill it. Other data workspaces and profile tasks block handoff even when their pages are hidden; switching to Updates is not the same as closing those tasks. Background workers inside hosted pages remain part of the busy check. Use **Close task** for Connection profiles and close each data workspace, leaving only the Settings preferences task. Save/close other SPI processes too: portable file locks fail safely, and setup is told not to force-close other applications.

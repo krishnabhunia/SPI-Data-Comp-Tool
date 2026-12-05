@@ -66,10 +66,12 @@ namespace SPI_Data_Comp_Tool
             if (initialized) return;
             storageDirectory = ResolveStorageDirectory();
             string stableFile = Path.Combine(storageDirectory, "preferences.json");
-            // Opening preloads every section, so a user.config that .NET cannot read fails here.
-            string currentConfig = ReadRepairing(() =>
-                ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal).FilePath);
+            // Opening only locates the file: no setting is read until CaptureInMemory below.
+            string currentConfig = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal).FilePath;
             currentUserConfig = currentConfig;
+            // That first read fails on a user.config an earlier update left unreadable, and the
+            // settings provider must not see the file in that state, so it is rebuilt before any read.
+            RepairBeforeReading(currentConfig);
             // Existing current-version settings are authoritative. Never replace them by comparing
             // mtimes: another running instance may have saved a newer value during startup.
             if (!File.Exists(currentConfig) && File.Exists(stableFile))
@@ -515,10 +517,24 @@ namespace SPI_Data_Comp_Tool
                     return true;
                 }
                 // A file that cannot be rebuilt safely keeps the original error and its warning.
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException ||
-                    ex is InvalidDataException || ex is XmlException || ex is ArgumentException || ex is NotSupportedException) { }
+                catch (Exception ex) when (IsRepairFailure(ex)) { }
             }
             return false;
+        }
+
+        /// <summary>Rebuilds this version's user.config when it has the layout .NET cannot read. It is
+        /// decided from the file itself, before the settings provider reads it; a file that cannot be
+        /// rebuilt safely is left alone, and start-up then reports it as before.</summary>
+        internal static void RepairBeforeReading(string userConfig, string allowedRoot = null)
+        {
+            try { if (RepairLayout(userConfig, allowedRoot)) LayoutRepaired = true; }
+            catch (Exception ex) when (IsRepairFailure(ex)) { }
+        }
+
+        private static bool IsRepairFailure(Exception ex)
+        {
+            return ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException ||
+                ex is InvalidDataException || ex is XmlException || ex is ArgumentException || ex is NotSupportedException;
         }
 
         private const string SystemAssembly = "System, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089";
