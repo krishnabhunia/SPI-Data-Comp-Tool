@@ -282,7 +282,7 @@ namespace SPI_Data_Comp_Tool
                 if (!FormValidation.Check(this, () => FormValidation.IsBusy(bgw_List, btn_ListTableExcel),
                     message => Common_Data.DisplayMessage(rtb_Log, message, true))) return;
                 Common_Data.DisplayMessage(rtb_Log, ("Browsing Contained List Table Excel File ... "));
-                openFileDialogData = openFileDialogData.openFileDialog("Select Excel File Contain Table List");
+                openFileDialogData = openFileDialogData.openWorkbookDialog("Select Excel File Contain Table List");
 
                 if (openFileDialogData.boolFileSelected)
                 {
@@ -314,6 +314,15 @@ namespace SPI_Data_Comp_Tool
             {
                 Common_Data.DisplayError(rtb_Log, ex);
             }
+        }
+
+        /// <summary>
+        /// The workbook of a table name in a folder, whichever Excel-type extension it has (.xlsx first).
+        /// When there is none, the .xlsx name is returned so the message names the file that was expected.
+        /// </summary>
+        internal static string FolderWorkbook(string folder, string name)
+        {
+            return WorkbookFormats.FindInFolder(folder, name) ?? System.IO.Path.Combine(folder ?? string.Empty, (name ?? string.Empty) + ".xlsx");
         }
 
         private DataTable GetDataTable(string str_FullPathTableName)
@@ -491,9 +500,9 @@ namespace SPI_Data_Comp_Tool
 
                                 bgw_List.ReportProgress(0, new BackGroundWorkerUserObjectForReport(0, 0, $"Processing Table {str_SRCTableName} From Source AND {str_TRGTableName} From Target In Excel Selected Folders"));
 
-                                dtSRC = GetDataTable($@"{llb_Excel_SRC.Text}\{str_SRCTableName}.xlsx");
+                                dtSRC = GetDataTable(FolderWorkbook(llb_Excel_SRC.Text, str_SRCTableName));
                                 dtSRC.TableName = str_SRCTableName;
-                                dtTRG = GetDataTable($@"{llb_Excel_TRG.Text}\{str_TRGTableName}.xlsx");
+                                dtTRG = GetDataTable(FolderWorkbook(llb_Excel_TRG.Text, str_TRGTableName));
                                 dtTRG.TableName = str_TRGTableName;
 
                                 bgw_List.ReportProgress(2, new BackGroundWorkerUserObjectForReport(0, 0, "Removing uncommon column if any"));
@@ -1835,8 +1844,8 @@ namespace SPI_Data_Comp_Tool
                         string target = Convert.ToString(row["trg_table_names"]);
                         FormValidation.FileName(source, btn_ListTableExcel, "Source workbook name");
                         FormValidation.FileName(target, btn_ListTableExcel, "Target workbook name");
-                        FormValidation.ReadableFile(System.IO.Path.Combine(llb_Excel_SRC.Text, source + ".xlsx"), llb_Excel_SRC, "Source workbook", ".xlsx");
-                        FormValidation.ReadableFile(System.IO.Path.Combine(llb_Excel_TRG.Text, target + ".xlsx"), llb_Excel_TRG, "Target workbook", ".xlsx");
+                        FormValidation.ReadableFile(FolderWorkbook(llb_Excel_SRC.Text, source), llb_Excel_SRC, "Source workbook", WorkbookFormats.Extensions);
+                        FormValidation.ReadableFile(FolderWorkbook(llb_Excel_TRG.Text, target), llb_Excel_TRG, "Target workbook", WorkbookFormats.Extensions);
                     }
                 }
                 if (cb_IncludeRule.Checked) FormValidation.Require(common_Data.GetRulesStatus(), cb_IncludeRule,

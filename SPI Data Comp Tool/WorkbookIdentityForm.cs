@@ -243,7 +243,7 @@ namespace SPI_Data_Comp_Tool
             TableLayoutPanel rows = Stack(22, 34, 22, 30, 26);
             Button browse = ActionButton(source ? "btn_IdentityBrowseA" : "btn_IdentityBrowseB", "Browse...");
             browse.Click += (sender, args) => BrowseInput(source);
-            rows.Controls.Add(Note("Excel file (.xlsx or .xlsm)"), 0, 0);
+            rows.Controls.Add(Note("Excel or text file (any Excel type)"), 0, 0);
             rows.Controls.Add(PathRow(source ? fileA : fileB, browse), 0, 1);
             rows.Controls.Add(Note("Sheet"), 0, 2);
             rows.Controls.Add(source ? sheetA : sheetB, 0, 3);
@@ -445,7 +445,7 @@ namespace SPI_Data_Comp_Tool
         {
             using (var dialog = new OpenFileDialog
             {
-                Filter = "Excel workbooks (*.xlsx;*.xlsm)|*.xlsx;*.xlsm", CheckFileExists = true, Multiselect = false,
+                Filter = WorkbookFormats.OpenFilter, CheckFileExists = true, Multiselect = false,
                 Title = source ? "Choose the Source workbook (File A)" : "Choose the Target workbook (File B)"
             })
             {
@@ -505,12 +505,12 @@ namespace SPI_Data_Comp_Tool
                 FormValidation.IsBusy(worker, a ? fileA : fileB);
                 if (a)
                 {
-                    job.PathA = FormValidation.ReadableFile(fileA.Text, fileA, "File A", ".xlsx", ".xlsm");
+                    job.PathA = FormValidation.ReadableFile(fileA.Text, fileA, "File A", WorkbookFormats.Extensions);
                     job.SheetA = keepSheet && loadedFileA != null && SamePath(loadedFileA.Path, job.PathA) ? ChosenSheet(sheetA) : null;
                 }
                 if (b)
                 {
-                    job.PathB = FormValidation.ReadableFile(fileB.Text, fileB, "File B", ".xlsx", ".xlsm");
+                    job.PathB = FormValidation.ReadableFile(fileB.Text, fileB, "File B", WorkbookFormats.Extensions);
                     job.SheetB = keepSheet && loadedFileB != null && SamePath(loadedFileB.Path, job.PathB) ? ChosenSheet(sheetB) : null;
                 }
             }, message => SetStatus(message, true))) return false;
@@ -593,15 +593,18 @@ namespace SPI_Data_Comp_Tool
         internal IdentityRequest CaptureRequest()
         {
             FormValidation.IsBusy(worker, compare);
-            string a = FormValidation.ReadableFile(fileA.Text, fileA, "File A", ".xlsx", ".xlsm");
-            string b = FormValidation.ReadableFile(fileB.Text, fileB, "File B", ".xlsx", ".xlsm");
+            string a = FormValidation.ReadableFile(fileA.Text, fileA, "File A", WorkbookFormats.Extensions);
+            string b = FormValidation.ReadableFile(fileB.Text, fileB, "File B", WorkbookFormats.Extensions);
             int row = (int)headerRow.Value;
             RequireLoaded(loadedFileA, a, row, fileA, "File A");
             RequireLoaded(loadedFileB, b, row, fileB, "File B");
 
+            // an .xls, .xlsb or text file holds values only: there is no formatting, layout or formula to compare with
+            bool styled = WorkbookFormats.KeepsFormatting(a) && WorkbookFormats.KeepsFormatting(b);
             var options = new IdentityOptions
             {
-                HeaderRow = row, CompareFormats = formats.Checked, CompareLayout = layout.Checked, CompareFormulas = formulas.Checked,
+                HeaderRow = row, CompareFormats = styled && formats.Checked, CompareLayout = styled && layout.Checked,
+                CompareFormulas = styled && formulas.Checked,
             };
             string oneA = ChosenSheet(sheetA), oneB = ChosenSheet(sheetB);
             FormValidation.Require((oneA == null) == (oneB == null), oneA == null ? sheetA : sheetB,

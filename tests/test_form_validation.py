@@ -74,7 +74,10 @@ class FormValidationContracts(unittest.TestCase):
         text = source("Common_Data.cs")
         self.assertIn("return ReadExcel.LoadWorkbook(str_file_to_load_path, dataTableName, false);", text)
         self.assertIn("return LoadWorkbook(str_file_to_load_path, dataTableName, true);", text)
-        self.assertIn("NormalizeWorkbookHeaders(dsResult, normalizeNames);", text)
+        self.assertIn("NormalizeWorkbookHeaders(dsResult, normalizeNames, skipped);", text)
+        # every Excel-type file goes through the one reader; a chooser with sheet pickers may skip an unusable sheet
+        self.assertIn("dsResult = WorkbookFormats.ReadTables(str_file_to_load_path);", text)
+        self.assertIn("return LoadWorkbook(str_file_to_load_path, dataTableName, normalizeNames, null);", text)
         self.assertIn("if (!seen.Add(key))", text)
         self.assertIn("__SPI_HEADER_", text)
         self.assertIn("dsResult?.Dispose();", text)

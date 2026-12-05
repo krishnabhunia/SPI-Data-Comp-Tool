@@ -78,6 +78,11 @@
             this.tlp_Files = new System.Windows.Forms.TableLayoutPanel();
             this.btn_FirstExcelSheet = new System.Windows.Forms.Button();
             this.btn_SecondExcelSheet = new System.Windows.Forms.Button();
+            this.tlp_Sheets = new System.Windows.Forms.TableLayoutPanel();
+            this.lbl_SourceSheet = new System.Windows.Forms.Label();
+            this.cb_SourceSheet = new System.Windows.Forms.ComboBox();
+            this.lbl_TargetSheet = new System.Windows.Forms.Label();
+            this.cb_TargetSheet = new System.Windows.Forms.ComboBox();
             this.tlp_View = new System.Windows.Forms.TableLayoutPanel();
             this.tlp_RefKey = new System.Windows.Forms.TableLayoutPanel();
             this.tlp_SrcCols = new System.Windows.Forms.TableLayoutPanel();
@@ -94,6 +99,7 @@
             this.tlp_Root.SuspendLayout();
             this.groupBox1.SuspendLayout();
             this.tlp_Files.SuspendLayout();
+            this.tlp_Sheets.SuspendLayout();
             this.groupBox2.SuspendLayout();
             this.tlp_View.SuspendLayout();
             this.tlp_RefKey.SuspendLayout();
@@ -166,7 +172,8 @@
             this.tlp_Files.ColumnCount = 2;
             this.tlp_Files.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 150F));
             this.tlp_Files.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlp_Files.RowCount = 4;
+            this.tlp_Files.RowCount = 5;
+            this.tlp_Files.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
             this.tlp_Files.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
             this.tlp_Files.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
             this.tlp_Files.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
@@ -179,6 +186,8 @@
             this.tlp_Files.SetColumnSpan(this.cb_MultiReference, 2);
             this.tlp_Files.Controls.Add(this.btn_SelectLoad, 0, 3);
             this.tlp_Files.Controls.Add(this.lbl_LoadStatus, 1, 3);
+            this.tlp_Files.Controls.Add(this.tlp_Sheets, 0, 4);
+            this.tlp_Files.SetColumnSpan(this.tlp_Sheets, 2);
             this.tlp_Files.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Files.AutoSize = true;
             this.tlp_Files.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
@@ -253,6 +262,64 @@
             this.lbl_LoadStatus.Size = new System.Drawing.Size(400, 32);
             this.lbl_LoadStatus.TabIndex = 10;
             // 
+            // tlp_Sheets
+            // 
+            this.tlp_Sheets.Name = "tlp_Sheets";
+            this.tlp_Sheets.ColumnCount = 4;
+            this.tlp_Sheets.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.AutoSize));
+            this.tlp_Sheets.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlp_Sheets.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.AutoSize));
+            this.tlp_Sheets.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlp_Sheets.RowCount = 1;
+            this.tlp_Sheets.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+            this.tlp_Sheets.Controls.Add(this.lbl_SourceSheet, 0, 0);
+            this.tlp_Sheets.Controls.Add(this.cb_SourceSheet, 1, 0);
+            this.tlp_Sheets.Controls.Add(this.lbl_TargetSheet, 2, 0);
+            this.tlp_Sheets.Controls.Add(this.cb_TargetSheet, 3, 0);
+            this.tlp_Sheets.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlp_Sheets.AutoSize = true;
+            this.tlp_Sheets.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlp_Sheets.Margin = new System.Windows.Forms.Padding(0, 4, 0, 0);
+            this.tlp_Sheets.TabIndex = 11;
+            // 
+            // lbl_SourceSheet
+            // 
+            this.lbl_SourceSheet.Name = "lbl_SourceSheet";
+            this.lbl_SourceSheet.Text = "Source sheet";
+            this.lbl_SourceSheet.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
+            this.lbl_SourceSheet.AutoSize = true;
+            this.lbl_SourceSheet.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+            this.lbl_SourceSheet.TabIndex = 12;
+            // 
+            // cb_SourceSheet
+            // 
+            this.cb_SourceSheet.Name = "cb_SourceSheet";
+            this.cb_SourceSheet.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right));
+            this.cb_SourceSheet.Margin = new System.Windows.Forms.Padding(0, 2, 16, 2);
+            this.cb_SourceSheet.Size = new System.Drawing.Size(160, 23);
+            this.cb_SourceSheet.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cb_SourceSheet.AccessibleName = "Source sheet";
+            this.cb_SourceSheet.TabIndex = 13;
+            // 
+            // lbl_TargetSheet
+            // 
+            this.lbl_TargetSheet.Name = "lbl_TargetSheet";
+            this.lbl_TargetSheet.Text = "Target sheet";
+            this.lbl_TargetSheet.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
+            this.lbl_TargetSheet.AutoSize = true;
+            this.lbl_TargetSheet.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+            this.lbl_TargetSheet.TabIndex = 14;
+            // 
+            // cb_TargetSheet
+            // 
+            this.cb_TargetSheet.Name = "cb_TargetSheet";
+            this.cb_TargetSheet.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right));
+            this.cb_TargetSheet.Margin = new System.Windows.Forms.Padding(0, 2, 0, 2);
+            this.cb_TargetSheet.Size = new System.Drawing.Size(160, 23);
+            this.cb_TargetSheet.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cb_TargetSheet.AccessibleName = "Target sheet";
+            this.cb_TargetSheet.TabIndex = 15;
+            // 
             // groupBox2
             // 
             this.groupBox2.Name = "groupBox2";
@@ -262,7 +329,7 @@
             this.groupBox2.Dock = System.Windows.Forms.DockStyle.Fill;
             this.groupBox2.Margin = new System.Windows.Forms.Padding(0, 12, 12, 0);
             this.groupBox2.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.groupBox2.TabIndex = 11;
+            this.groupBox2.TabIndex = 16;
             // 
             // tlp_View
             // 
@@ -282,7 +349,7 @@
             this.tlp_View.Controls.Add(this.tlp_IgnTrg, 4, 0);
             this.tlp_View.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_View.AutoSize = false;
-            this.tlp_View.TabIndex = 12;
+            this.tlp_View.TabIndex = 17;
             // 
             // tlp_RefKey
             // 
@@ -299,7 +366,7 @@
             this.tlp_RefKey.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_RefKey.AutoSize = false;
             this.tlp_RefKey.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.tlp_RefKey.TabIndex = 13;
+            this.tlp_RefKey.TabIndex = 18;
             // 
             // label3
             // 
@@ -308,7 +375,7 @@
             this.label3.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.label3.AutoSize = true;
             this.label3.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
-            this.label3.TabIndex = 14;
+            this.label3.TabIndex = 19;
             // 
             // clb_reference_ID
             // 
@@ -319,7 +386,7 @@
             this.clb_reference_ID.SelectedIndexChanged += new System.EventHandler(this.clb_reference_ID_SelectedIndexChanged);
             this.clb_reference_ID.Dock = System.Windows.Forms.DockStyle.Fill;
             this.clb_reference_ID.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.clb_reference_ID.TabIndex = 15;
+            this.clb_reference_ID.TabIndex = 20;
             // 
             // cb_Primary_Key
             // 
@@ -331,7 +398,7 @@
             this.cb_Primary_Key.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.cb_Primary_Key.AutoSize = true;
             this.cb_Primary_Key.Margin = new System.Windows.Forms.Padding(0, 4, 0, 0);
-            this.cb_Primary_Key.TabIndex = 16;
+            this.cb_Primary_Key.TabIndex = 21;
             // 
             // tlp_SrcCols
             // 
@@ -348,7 +415,7 @@
             this.tlp_SrcCols.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_SrcCols.AutoSize = false;
             this.tlp_SrcCols.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.tlp_SrcCols.TabIndex = 17;
+            this.tlp_SrcCols.TabIndex = 22;
             // 
             // label4
             // 
@@ -357,7 +424,7 @@
             this.label4.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.label4.AutoSize = true;
             this.label4.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
-            this.label4.TabIndex = 18;
+            this.label4.TabIndex = 23;
             // 
             // clb_firstExcel
             // 
@@ -368,7 +435,7 @@
             this.clb_firstExcel.SelectedIndexChanged += new System.EventHandler(this.clb_firstExcel_SelectedIndexChanged);
             this.clb_firstExcel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.clb_firstExcel.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.clb_firstExcel.TabIndex = 19;
+            this.clb_firstExcel.TabIndex = 24;
             // 
             // cb_select_first_clb
             // 
@@ -379,7 +446,7 @@
             this.cb_select_first_clb.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.cb_select_first_clb.AutoSize = true;
             this.cb_select_first_clb.Margin = new System.Windows.Forms.Padding(0, 4, 0, 0);
-            this.cb_select_first_clb.TabIndex = 20;
+            this.cb_select_first_clb.TabIndex = 25;
             // 
             // tlp_TrgCols
             // 
@@ -394,7 +461,7 @@
             this.tlp_TrgCols.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_TrgCols.AutoSize = false;
             this.tlp_TrgCols.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.tlp_TrgCols.TabIndex = 21;
+            this.tlp_TrgCols.TabIndex = 26;
             // 
             // label5
             // 
@@ -403,7 +470,7 @@
             this.label5.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.label5.AutoSize = true;
             this.label5.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
-            this.label5.TabIndex = 22;
+            this.label5.TabIndex = 27;
             // 
             // clb_secondExcel
             // 
@@ -413,7 +480,7 @@
             this.clb_secondExcel.Name = "clb_secondExcel";
             this.clb_secondExcel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.clb_secondExcel.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.clb_secondExcel.TabIndex = 23;
+            this.clb_secondExcel.TabIndex = 28;
             // 
             // tlp_IgnSrc
             // 
@@ -428,7 +495,7 @@
             this.tlp_IgnSrc.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_IgnSrc.AutoSize = false;
             this.tlp_IgnSrc.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.tlp_IgnSrc.TabIndex = 24;
+            this.tlp_IgnSrc.TabIndex = 29;
             // 
             // label6
             // 
@@ -437,7 +504,7 @@
             this.label6.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.label6.AutoSize = true;
             this.label6.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
-            this.label6.TabIndex = 25;
+            this.label6.TabIndex = 30;
             // 
             // lb_IgnoreTable1
             // 
@@ -448,7 +515,7 @@
             this.lb_IgnoreTable1.SelectionMode = System.Windows.Forms.SelectionMode.None;
             this.lb_IgnoreTable1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lb_IgnoreTable1.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.lb_IgnoreTable1.TabIndex = 26;
+            this.lb_IgnoreTable1.TabIndex = 31;
             // 
             // tlp_IgnTrg
             // 
@@ -463,7 +530,7 @@
             this.tlp_IgnTrg.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_IgnTrg.AutoSize = false;
             this.tlp_IgnTrg.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.tlp_IgnTrg.TabIndex = 27;
+            this.tlp_IgnTrg.TabIndex = 32;
             // 
             // label7
             // 
@@ -472,7 +539,7 @@
             this.label7.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.label7.AutoSize = true;
             this.label7.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
-            this.label7.TabIndex = 28;
+            this.label7.TabIndex = 33;
             // 
             // lb_IgnoreTable2
             // 
@@ -483,7 +550,7 @@
             this.lb_IgnoreTable2.SelectionMode = System.Windows.Forms.SelectionMode.None;
             this.lb_IgnoreTable2.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lb_IgnoreTable2.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.lb_IgnoreTable2.TabIndex = 29;
+            this.lb_IgnoreTable2.TabIndex = 34;
             // 
             // tlp_Right
             // 
@@ -498,7 +565,7 @@
             this.tlp_Right.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Right.AutoSize = false;
             this.tlp_Right.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.tlp_Right.TabIndex = 30;
+            this.tlp_Right.TabIndex = 35;
             // 
             // groupBox4
             // 
@@ -511,7 +578,7 @@
             this.groupBox4.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.groupBox4.Margin = new System.Windows.Forms.Padding(0, 0, 0, 12);
             this.groupBox4.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.groupBox4.TabIndex = 31;
+            this.groupBox4.TabIndex = 36;
             // 
             // tlp_Compare
             // 
@@ -545,7 +612,7 @@
             this.tlp_Compare.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Compare.AutoSize = true;
             this.tlp_Compare.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlp_Compare.TabIndex = 32;
+            this.tlp_Compare.TabIndex = 37;
             // 
             // cb_IncludeDiff_Columns
             // 
@@ -557,7 +624,7 @@
             this.cb_IncludeDiff_Columns.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.cb_IncludeDiff_Columns.AutoSize = true;
             this.cb_IncludeDiff_Columns.Margin = new System.Windows.Forms.Padding(0, 3, 0, 3);
-            this.cb_IncludeDiff_Columns.TabIndex = 33;
+            this.cb_IncludeDiff_Columns.TabIndex = 38;
             // 
             // cb_IgnoreCase
             // 
@@ -567,7 +634,7 @@
             this.cb_IgnoreCase.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.cb_IgnoreCase.AutoSize = true;
             this.cb_IgnoreCase.Margin = new System.Windows.Forms.Padding(0, 3, 0, 3);
-            this.cb_IgnoreCase.TabIndex = 34;
+            this.cb_IgnoreCase.TabIndex = 39;
             // 
             // cb_IncludeRule
             // 
@@ -578,7 +645,7 @@
             this.cb_IncludeRule.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.cb_IncludeRule.AutoSize = true;
             this.cb_IncludeRule.Margin = new System.Windows.Forms.Padding(0, 3, 0, 3);
-            this.cb_IncludeRule.TabIndex = 35;
+            this.cb_IncludeRule.TabIndex = 40;
             // 
             // lbl_RulesFile
             // 
@@ -587,7 +654,7 @@
             this.lbl_RulesFile.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.lbl_RulesFile.AutoSize = true;
             this.lbl_RulesFile.Margin = new System.Windows.Forms.Padding(0, 3, 0, 3);
-            this.lbl_RulesFile.TabIndex = 36;
+            this.lbl_RulesFile.TabIndex = 41;
             // 
             // btn_Compare
             // 
@@ -599,7 +666,7 @@
             this.btn_Compare.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btn_Compare.Margin = new System.Windows.Forms.Padding(0, 4, 0, 4);
             this.btn_Compare.Size = new System.Drawing.Size(120, 36);
-            this.btn_Compare.TabIndex = 37;
+            this.btn_Compare.TabIndex = 42;
             // 
             // btn_Cancel
             // 
@@ -610,7 +677,7 @@
             this.btn_Cancel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btn_Cancel.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
             this.btn_Cancel.Size = new System.Drawing.Size(100, 30);
-            this.btn_Cancel.TabIndex = 38;
+            this.btn_Cancel.TabIndex = 43;
             // 
             // label1
             // 
@@ -620,7 +687,7 @@
             this.label1.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.label1.AutoSize = true;
             this.label1.Margin = new System.Windows.Forms.Padding(0, 4, 0, 2);
-            this.label1.TabIndex = 39;
+            this.label1.TabIndex = 44;
             // 
             // llbl_filePath
             // 
@@ -634,7 +701,7 @@
             this.llbl_filePath.AutoSize = false;
             this.llbl_filePath.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
             this.llbl_filePath.Size = new System.Drawing.Size(100, 40);
-            this.llbl_filePath.TabIndex = 40;
+            this.llbl_filePath.TabIndex = 45;
             // 
             // groupBox3
             // 
@@ -645,7 +712,7 @@
             this.groupBox3.Dock = System.Windows.Forms.DockStyle.Fill;
             this.groupBox3.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
             this.groupBox3.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.groupBox3.TabIndex = 41;
+            this.groupBox3.TabIndex = 46;
             // 
             // tlp_Status
             // 
@@ -668,7 +735,7 @@
             this.tlp_Status.SetColumnSpan(this.lblError, 2);
             this.tlp_Status.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Status.AutoSize = false;
-            this.tlp_Status.TabIndex = 42;
+            this.tlp_Status.TabIndex = 47;
             // 
             // label8
             // 
@@ -677,7 +744,7 @@
             this.label8.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.label8.AutoSize = true;
             this.label8.Margin = new System.Windows.Forms.Padding(0, 0, 6, 4);
-            this.label8.TabIndex = 43;
+            this.label8.TabIndex = 48;
             // 
             // lbl_Status
             // 
@@ -687,7 +754,7 @@
             this.lbl_Status.AutoSize = false;
             this.lbl_Status.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
             this.lbl_Status.Size = new System.Drawing.Size(100, 60);
-            this.lbl_Status.TabIndex = 44;
+            this.lbl_Status.TabIndex = 49;
             // 
             // lbl_Parameter
             // 
@@ -696,7 +763,7 @@
             this.lbl_Parameter.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.lbl_Parameter.AutoSize = true;
             this.lbl_Parameter.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
-            this.lbl_Parameter.TabIndex = 45;
+            this.lbl_Parameter.TabIndex = 50;
             // 
             // lbl_Timer
             // 
@@ -705,7 +772,7 @@
             this.lbl_Timer.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left));
             this.lbl_Timer.AutoSize = true;
             this.lbl_Timer.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
-            this.lbl_Timer.TabIndex = 46;
+            this.lbl_Timer.TabIndex = 51;
             // 
             // lblError
             // 
@@ -714,7 +781,7 @@
             this.lblError.Visible = false;
             this.lblError.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblError.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.lblError.TabIndex = 47;
+            this.lblError.TabIndex = 52;
             // 
             // groupBox5
             // 
@@ -727,7 +794,7 @@
             this.groupBox5.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.groupBox5.Margin = new System.Windows.Forms.Padding(0, 12, 0, 0);
             this.groupBox5.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.groupBox5.TabIndex = 48;
+            this.groupBox5.TabIndex = 53;
             // 
             // tlp_Progress
             // 
@@ -742,7 +809,7 @@
             this.tlp_Progress.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Progress.AutoSize = true;
             this.tlp_Progress.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlp_Progress.TabIndex = 49;
+            this.tlp_Progress.TabIndex = 54;
             // 
             // progressBar1
             // 
@@ -750,7 +817,7 @@
             this.progressBar1.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right));
             this.progressBar1.Margin = new System.Windows.Forms.Padding(0, 4, 16, 4);
             this.progressBar1.Size = new System.Drawing.Size(300, 14);
-            this.progressBar1.TabIndex = 50;
+            this.progressBar1.TabIndex = 55;
             // 
             // lbl_Percentage
             // 
@@ -760,7 +827,7 @@
             this.lbl_Percentage.AutoSize = true;
             this.lbl_Percentage.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
             this.lbl_Percentage.MinimumSize = new System.Drawing.Size(120, 0);
-            this.lbl_Percentage.TabIndex = 51;
+            this.lbl_Percentage.TabIndex = 56;
             // 
             // groupBox7
             // 
@@ -773,7 +840,7 @@
             this.groupBox7.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.groupBox7.Margin = new System.Windows.Forms.Padding(0, 12, 0, 0);
             this.groupBox7.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
-            this.groupBox7.TabIndex = 52;
+            this.groupBox7.TabIndex = 57;
             // 
             // tlp_Instrument
             // 
@@ -788,7 +855,7 @@
             this.tlp_Instrument.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Instrument.AutoSize = true;
             this.tlp_Instrument.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlp_Instrument.TabIndex = 53;
+            this.tlp_Instrument.TabIndex = 58;
             // 
             // lbl_InstrumentText
             // 
@@ -798,7 +865,7 @@
             this.lbl_InstrumentText.AutoSize = false;
             this.lbl_InstrumentText.Margin = new System.Windows.Forms.Padding(0, 0, 12, 0);
             this.lbl_InstrumentText.Size = new System.Drawing.Size(400, 40);
-            this.lbl_InstrumentText.TabIndex = 54;
+            this.lbl_InstrumentText.TabIndex = 59;
             // 
             // flp_Instrument
             // 
@@ -810,7 +877,7 @@
             this.flp_Instrument.AutoSize = true;
             this.flp_Instrument.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.flp_Instrument.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
-            this.flp_Instrument.TabIndex = 55;
+            this.flp_Instrument.TabIndex = 60;
             // 
             // btnLoad
             // 
@@ -820,7 +887,7 @@
             this.btnLoad.Click += new System.EventHandler(this.btnLoad_Click_1);
             this.btnLoad.Margin = new System.Windows.Forms.Padding(0, 0, 6, 0);
             this.btnLoad.Size = new System.Drawing.Size(300, 30);
-            this.btnLoad.TabIndex = 56;
+            this.btnLoad.TabIndex = 61;
             // 
             // backgroundWorker1
             // 
@@ -863,6 +930,8 @@
             this.groupBox1.PerformLayout();
             this.tlp_Files.ResumeLayout(false);
             this.tlp_Files.PerformLayout();
+            this.tlp_Sheets.ResumeLayout(false);
+            this.tlp_Sheets.PerformLayout();
             this.groupBox2.ResumeLayout(false);
             this.groupBox2.PerformLayout();
             this.tlp_View.ResumeLayout(false);
@@ -903,6 +972,12 @@
         }
 
         #endregion
+
+        private System.Windows.Forms.TableLayoutPanel tlp_Sheets;
+        private System.Windows.Forms.Label lbl_SourceSheet;
+        private System.Windows.Forms.ComboBox cb_SourceSheet;
+        private System.Windows.Forms.Label lbl_TargetSheet;
+        private System.Windows.Forms.ComboBox cb_TargetSheet;
 
         private System.Windows.Forms.Label lbl_RulesFile;
 

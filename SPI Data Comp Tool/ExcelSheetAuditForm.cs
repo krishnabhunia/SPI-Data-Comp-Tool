@@ -219,7 +219,7 @@ namespace SPI_Data_Comp_Tool
             };
             UiTheme.MarkSide(group, source);
             var grid = Table(1);
-            AddRow(grid, Note("Workbook (.xlsx or .xlsm)"));
+            AddRow(grid, Note("Workbook or text file (any Excel type)"));
             var path = new TableLayoutPanel { ColumnCount = 3, Dock = DockStyle.Fill, AutoSize = true };
             path.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             path.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -476,7 +476,7 @@ namespace SPI_Data_Comp_Tool
 
         private void BrowseInput(bool source)
         {
-            using (var dialog = new OpenFileDialog { Filter = "Excel workbooks (*.xlsx;*.xlsm)|*.xlsx;*.xlsm", CheckFileExists = true, Multiselect = false, Title = source ? "Choose File A" : "Choose File B" })
+            using (var dialog = new OpenFileDialog { Filter = WorkbookFormats.OpenFilter, CheckFileExists = true, Multiselect = false, Title = source ? "Choose File A" : "Choose File B" })
                 if (dialog.ShowDialog(this) == DialogResult.OK)
                 {
                     (source ? fileA : fileB).Text = dialog.FileName;
@@ -497,7 +497,7 @@ namespace SPI_Data_Comp_Tool
             if (!FormValidation.Check(this, () =>
             {
                 FormValidation.IsBusy(worker, field);
-                path = FormValidation.ReadableFile(field.Text, field, source ? "File A" : "File B", ".xlsx", ".xlsm");
+                path = FormValidation.ReadableFile(field.Text, field, source ? "File A" : "File B", WorkbookFormats.Extensions);
                 FormValidation.ExistingDirectory(temporary.Text, temporary, "temporary folder");
             }, message => SetStatus(message, true))) return;
             if (source) sourceInfo = null; else targetInfo = null;
@@ -516,13 +516,17 @@ namespace SPI_Data_Comp_Tool
         internal ExcelAuditOptions CaptureOptions()
         {
             FormValidation.IsBusy(worker, compare);
-            string a = FormValidation.ReadableFile(fileA.Text, fileA, "File A", ".xlsx", ".xlsm");
-            string b = FormValidation.ReadableFile(fileB.Text, fileB, "File B", ".xlsx", ".xlsm");
+            string a = FormValidation.ReadableFile(fileA.Text, fileA, "File A", WorkbookFormats.Extensions);
+            string b = FormValidation.ReadableFile(fileB.Text, fileB, "File B", WorkbookFormats.Extensions);
             FormValidation.Selection(sheetA, "File A worksheet");
             FormValidation.Selection(sheetB, "File B worksheet");
             FormValidation.Require(sourceInfo != null, fileA, "Load File A again after changing its file, worksheet or header row.");
             FormValidation.Require(targetInfo != null, fileB, "Load File B again after changing its file, worksheet or header row.");
-            FormValidation.Require(values.Checked || headers.Checked || formatting.Checked || layout.Checked, values, "Select at least one comparison check.");
+            // an .xls, .xlsb or text file holds values only, so formatting and layout cannot be compared with it
+            bool styled = WorkbookFormats.KeepsFormatting(a) && WorkbookFormats.KeepsFormatting(b);
+            FormValidation.Require(values.Checked || headers.Checked || (styled && (formatting.Checked || layout.Checked)), values,
+                styled ? "Select at least one comparison check."
+                    : "An .xls, .xlsb or text file has values only. Tick Values and data types or Headers and column order.");
             ValidateOutput(a, b);
             string temp = FormValidation.ExistingDirectory(temporary.Text, temporary, "temporary folder");
             keyMappings.EndEdit();
@@ -549,7 +553,7 @@ namespace SPI_Data_Comp_Tool
                 FileA = a, FileB = b, SheetA = sheetA.Text, SheetB = sheetB.Text,
                 HeaderRowA = (int)headerA.Value, HeaderRowB = (int)headerB.Value,
                 KeysA = keysA.ToArray(), KeysB = keysB.ToArray(), CompareValues = values.Checked,
-                CompareHeaders = headers.Checked, CompareFormatting = formatting.Checked, CompareLayout = layout.Checked,
+                CompareHeaders = headers.Checked, CompareFormatting = styled && formatting.Checked, CompareLayout = styled && layout.Checked,
                 TempDirectory = temp, MaxDetails = (int)maxDetails.Value
             };
         }
@@ -568,7 +572,9 @@ namespace SPI_Data_Comp_Tool
             if (!FormValidation.Check(this, () => options = CaptureOptions(), message => SetStatus(message, true))) return;
             InvalidateResult();
             StartJob(new AuditJob { Kind = validationOnly ? JobKind.Validate : JobKind.Compare, Options = options.Snapshot(), Revision = revision },
-                validationOnly ? "Validating worksheets and complete keys (full scan)" : "Comparing worksheets");
+                validationOnly ? "Validating worksheets and complete keys (full scan)"
+                    : WorkbookFormats.KeepsFormatting(options.FileA) && WorkbookFormats.KeepsFormatting(options.FileB) ? "Comparing worksheets"
+                    : "Comparing worksheets by value (an .xls, .xlsb or text file has no formatting to compare)");
         }
 
         private void ExportReport()

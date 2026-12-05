@@ -92,7 +92,7 @@ namespace SPI_Data_Comp_Tool
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Choose a workbook.", nameof(path));
             ExcelPackage.LicenseContext = LicenseContext.Commercial;
             byte[] bytes;
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (FileStream stream = WorkbookFormats.OpenRead(path, FileShare.ReadWrite | FileShare.Delete))   // any Excel-type file
             using (var copy = new MemoryStream())
             {
                 stream.CopyTo(copy);
@@ -111,8 +111,8 @@ namespace SPI_Data_Comp_Tool
             catch (InvalidDataException) { throw; }
             catch (Exception ex) when (!(ex is OutOfMemoryException))
             {
-                throw new InvalidDataException("The file could not be read as an Excel workbook (.xlsx or .xlsm). "
-                    + "It may be password-protected, damaged or in the older .xls format.", ex);
+                throw new InvalidDataException("The file could not be read as an Excel workbook. "
+                    + "It may be password-protected or damaged, or its extension may not match its content.", ex);
             }
             finally
             {

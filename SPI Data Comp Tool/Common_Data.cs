@@ -1412,6 +1412,19 @@ namespace SPI_Data_Comp_Tool
             }
         }
 
+        /// <summary>Browse for any Excel-type file: .xlsx, .xlsm, .xltx, .xltm, .xls, .xlsb, .csv, .tsv or .txt.</summary>
+        public OpenFileDialogData openWorkbookDialog(string str_title = "Browse Excel Files")
+        {
+            using (var dialog = new OpenFileDialog
+            {
+                Title = str_title, CheckFileExists = true, CheckPathExists = true, Filter = WorkbookFormats.OpenFilter,
+                FilterIndex = 1, RestoreDirectory = true, ReadOnlyChecked = true, ShowReadOnly = true
+            })
+            {
+                return FromSelection(dialog.ShowDialog() == DialogResult.OK ? dialog.FileName : null);
+            }
+        }
+
         internal static OpenFileDialog CreateFileDialog(string title, string extensions)
         {
             string[] choices = (extensions ?? string.Empty).Split(new[] { ',', '|' }, StringSplitOptions.RemoveEmptyEntries)
@@ -1627,6 +1640,16 @@ namespace SPI_Data_Comp_Tool
 
         internal static DataSet LoadWorkbook(string str_file_to_load_path, string dataTableName, bool normalizeNames)
         {
+            return LoadWorkbook(str_file_to_load_path, dataTableName, normalizeNames, null);
+        }
+
+        /// <summary>
+        /// Reads every sheet of an Excel-type file (see <see cref="WorkbookFormats"/>) with its first row as the
+        /// column headers. With <paramref name="skipped"/>, a sheet that cannot be used (data under a blank header,
+        /// repeated headers) is left out and its reason is added to the list, instead of failing the whole file.
+        /// </summary>
+        internal static DataSet LoadWorkbook(string str_file_to_load_path, string dataTableName, bool normalizeNames, IList<string> skipped)
+        {
             DataSet dsResult = null;
             try
             {
@@ -1634,27 +1657,17 @@ namespace SPI_Data_Comp_Tool
                 // actual workbook before returning any candidate to a form or replacing its data.
                 if (string.IsNullOrWhiteSpace(str_file_to_load_path))
                     throw new InvalidDataException("Select an Excel workbook first.");
-                string extension = Path.GetExtension(str_file_to_load_path);
-                if (!string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(extension, ".xlsm", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Select an .xlsx or .xlsm workbook. Other formats are not supported by this reader.");
-                using (FileStream stream = new FileStream(str_file_to_load_path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                if (!WorkbookFormats.IsSupported(str_file_to_load_path))
+                    throw new InvalidDataException("Select an " + WorkbookFormats.Names + " file. Other formats are not supported by this reader.");
+                dsResult = WorkbookFormats.ReadTables(str_file_to_load_path);
+                NormalizeWorkbookHeaders(dsResult, normalizeNames, skipped);
+                if (dataTableName != null && dsResult.Tables.Count > 0)
                 {
-                    if (stream.Length == 0) throw new InvalidDataException("The Excel workbook is empty.");
-                    using (IExcelDataReader excelReader = ExcelReaderFactory.CreateOpenXmlReader(stream))
-                    {
-                        dsResult = excelReader.AsDataSet();
-                        NormalizeWorkbookHeaders(dsResult, normalizeNames);
-                        if (dataTableName != null && dsResult.Tables.Count > 0)
-                        {
-                            if (string.IsNullOrWhiteSpace(dataTableName))
-                                throw new InvalidDataException("The imported table needs a non-empty name.");
-                            dsResult.Tables[0].TableName = dataTableName;
-                        }
-                        dsResult.AcceptChanges();
-                    }
+                    if (string.IsNullOrWhiteSpace(dataTableName))
+                        throw new InvalidDataException("The imported table needs a non-empty name.");
+                    dsResult.Tables[0].TableName = dataTableName;
                 }
-
+                dsResult.AcceptChanges();
             }
             catch
             {
@@ -1664,7 +1677,7 @@ namespace SPI_Data_Comp_Tool
             return dsResult;
         }
 
-        internal static void NormalizeWorkbookHeaders(DataSet workbook, bool normalizeNames = true)
+        internal static void NormalizeWorkbookHeaders(DataSet workbook, bool normalizeNames = true, IList<string> skipped = null)
         {
             if (workbook == null) throw new InvalidDataException("The workbook could not be read.");
             foreach (DataTable table in workbook.Tables.Cast<DataTable>().ToArray())
@@ -1674,6 +1687,18 @@ namespace SPI_Data_Comp_Tool
                     workbook.Tables.Remove(table);
                     table.Dispose();
                     continue;
+                }
+                if (skipped != null)
+                {
+                    // The caller lets the user choose a sheet: one unusable sheet must not hide the others.
+                    string problem = HeaderProblem(table);
+                    if (problem != null)
+                    {
+                        skipped.Add(table.TableName + ": " + problem);
+                        workbook.Tables.Remove(table);
+                        table.Dispose();
+                        continue;
+                    }
                 }
                 var names = new Dictionary<DataColumn, string>();
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1712,7 +1737,27 @@ namespace SPI_Data_Comp_Tool
                 }
             }
             if (workbook.Tables.Count == 0)
-                throw new InvalidDataException("The workbook has no worksheets with column headers.");
+                throw new InvalidDataException(skipped != null && skipped.Count > 0
+                    ? "No worksheet of the workbook can be used. " + skipped[0]
+                    : "The workbook has no worksheets with column headers.");
+        }
+
+        /// <summary>Why a sheet's first row cannot be its column headers, or null when it can.</summary>
+        private static string HeaderProblem(DataTable table)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataColumn column in table.Columns)
+            {
+                string key = Convert.ToString(table.Rows[0][column], System.Globalization.CultureInfo.InvariantCulture).Trim();
+                if (key.Length == 0)
+                {
+                    if (table.Rows.Cast<DataRow>().Skip(1).Any(row =>
+                        !string.IsNullOrWhiteSpace(Convert.ToString(row[column], System.Globalization.CultureInfo.InvariantCulture))))
+                        return "it has data under a blank column header.";
+                }
+                else if (!seen.Add(key)) return "it has the column header \"" + key + "\" more than once.";
+            }
+            return null;
         }
     }
     public class GlobalDebug
