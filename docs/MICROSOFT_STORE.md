@@ -37,7 +37,7 @@ The package needs Windows 10 version 1903 or later, the first version with .NET 
 | SrNo. | Where | What to do |
 |---|---|---|
 | 1 | [partner.microsoft.com](https://partner.microsoft.com/dashboard/registration) | Create a free **individual** developer account (identity check with an ID and a selfie) |
-| 2 | Partner Center › Apps and games › New product › MSIX or PWA app | Reserve the name, for example *SPI Data Comparison Tool* |
+| 2 | Partner Center › Apps and games › New product › MSIX or PWA app | Reserve the name *Tallix* |
 | 3 | Product › Product management › **Product identity** | Copy *Package/Identity/Name*, *Package/Identity/Publisher* and *Package/Properties/PublisherDisplayName* |
 | 4 | GitHub › repository › Settings › Secrets and variables › Actions › **Variables** | Add `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY_NAME` with those three values (they are not secrets) |
 | 5 | GitHub › Actions | Merge or re-run master: the next release carries a `.msix` with the real identity |

@@ -394,7 +394,7 @@ namespace SPI_Data_Comp_Tool
             string identity = Path.GetDirectoryName(Path.GetDirectoryName(source));
             string product = new string(Path.GetFileName(identity).Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
             if (!product.Contains("spidatacomp"))
-                throw new InvalidDataException("The .NET preference location is not an SPI application identity.");
+                throw new InvalidDataException("The .NET preference location is not a Tallix application identity.");
             Version parsedCurrent;
             if (!Version.TryParse(currentVersion, out parsedCurrent) || parsedCurrent.ToString() != currentVersion || target == null)
                 throw new InvalidDataException("The preference version is invalid.");

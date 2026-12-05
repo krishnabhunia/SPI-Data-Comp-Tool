@@ -31,6 +31,7 @@ namespace SPI_Data_Comp_Tool
                 validationPassed &= RunValidationSuite("Application preferences", () => { PreferenceChecks.Run(passed); }, messages);
                 validationPassed &= RunValidationSuite("Database forms", () => { DatabaseFormValidationChecks.Run(passed); }, messages);
                 validationPassed &= RunValidationSuite("Excel forms", () => { ExcelFormValidationChecks.Run(passed); }, messages);
+                validationPassed &= RunValidationSuite("File formats, sheets and output columns", () => { FormatAndColumnChecks.Run(passed); }, messages);
                 validationPassed &= RunValidationSuite("Workbook identity", () => { WorkbookIdentityChecks.Run(passed); }, messages);
                 validationPassed &= RunValidationSuite("Workbook identity form", () => { WorkbookIdentityFormChecks.Run(passed); }, messages);
                 if (!validationPassed)

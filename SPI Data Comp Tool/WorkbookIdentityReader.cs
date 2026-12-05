@@ -124,14 +124,12 @@ namespace SPI_Data_Comp_Tool
         internal IdentityWorkbook(string path)
         {
             FilePath = path;
-            string extension = Path.GetExtension(path) ?? "";
-            if (!extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".xlsm", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException(Path.GetFileName(path) + ": only .xlsx and .xlsm workbooks are supported. Save .xls or .csv as .xlsx first.");
+            if (!WorkbookFormats.IsSupported(path)) throw new InvalidDataException(WorkbookFormats.UnsupportedMessage(path));
             if (!File.Exists(path)) throw new FileNotFoundException("File not found: " + path, path);
             try
             {
                 // FileShare.ReadWrite: a workbook that is open in Excel can still be compared.
-                stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                stream = WorkbookFormats.OpenRead(path, FileShare.ReadWrite);   // any Excel-type file; see WorkbookFormats
                 document = SpreadsheetDocument.Open(stream, false);
                 workbook = document.WorkbookPart;
                 if (workbook == null || workbook.Workbook == null) throw new InvalidDataException("no workbook part");

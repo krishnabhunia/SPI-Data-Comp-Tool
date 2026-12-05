@@ -40,8 +40,8 @@ The choice remains in `%AppData%\SPI Data Comparison Tool\theme.txt`, outside th
 | `comparison.identity` (mode: Identical? · One pair) | `WorkbookIdentityForm` | Workbook identity check: answers whether two workbooks are identical: all sheets or one sheet, rows by position or by a ticked primary key, 18 checks on screen and a five-sheet report. It uses its own engine; no existing task is replaced. |
 | `comparison.batch-folders` (mode: Values · Two folders) | `Compare_Multiples_List_Tables_Forms` | Workbook folders by value; only its Excel folders tab; reads no connection profiles. |
 | `reports.export` | `CompareModePage` | Rail task **Export**; its mode bar shows `reports.database` or `reports.excel`. |
-| `reports.database` (mode: From a database) | `SQL_DB_To_Excel` | Selected database-table exports. |
-| `reports.excel` (mode: From a workbook) | `CustomisedExcel` | Any sheet and header row; chosen columns (Find, Select all, Clear, sheet or ticked order); all rows, top N rows or top N % (rounded up); preview of the first 5 rows; saved to a new `.xlsx` with or without cell formatting. Engine: `WorkbookExport`. |
+| `reports.database` (mode: From a database) | `SQL_DB_To_Excel` | Selected database-table exports. **Arrange columns…** reorders, renames or leaves out the columns of the clicked table (`ColumnArrangerDialog`); the arrangement lasts until the table list is loaded again. |
+| `reports.excel` (mode: From a workbook) | `CustomisedExcel` | Any Excel-type file, sheet and header row; chosen columns (Find, Select all, Clear) and the **Output columns** list (Move up / Move down, a typed header renames, Reset); all rows, top N rows or top N % (rounded up); preview of the first 5 rows; saved to a new `.xlsx` with or without cell formatting, or to a `.csv`. Engine: `WorkbookExport`. |
 | `settings.preferences` | `User_Settings` | Existing General, Comparison rules and Updates tabs. |
 | `settings.profiles` | `UserProfileForm` | Real profile management with existing save/cancel safeguards. |
 
@@ -70,7 +70,7 @@ The common workspace host provides lazy page creation, page reuse, readable wind
 
 ## Scope and boundaries
 
-- The current application has **14 concrete Form classes**: 9 workflow forms, the `CompareModePage` mode host, `MainForm`, `AboutBox1`, `ViewForMultiReference` and `WorkspaceForm`. The Merge logs task (`MergeLogsExport`) was removed in #123. The abstract `WorkspacePageForm` is a lifecycle base, not another opening window.
+- The current application has **15 concrete Form classes**: the Arrange columns dialog (`ColumnArrangerDialog`, opened from Export › From a database), 9 workflow forms, the `CompareModePage` mode host, `MainForm`, `AboutBox1`, `ViewForMultiReference` and `WorkspaceForm`. The Merge logs task (`MergeLogsExport`) was removed in #123. The abstract `WorkspacePageForm` is a lifecycle base, not another opening window.
 - The retained comparison algorithms, advanced mappings and report schemas remain separate. The Excel audit and workbook identity check continue to have their own engines and documented scopes.
 - SQL generation, arbitrary script execution and their report-template actions are absent from the current application. Retained database comparison/export still use their own database queries; see [COMPARISON_QA.md](COMPARISON_QA.md).
 - A shared host is not a complete visual redesign of every older page. Rendering, keyboard use, scaling and real-world workflows still require Windows acceptance.

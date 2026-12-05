@@ -32,7 +32,7 @@ namespace SPI_Data_Comp_Tool
             catch (Exception ex)
             {
                 MessageBox.Show("Update preferences could not be loaded safely. Existing files were not overwritten. " +
-                    "You can continue using SPI, but update installation is disabled for this session." +
+                    "You can continue using Tallix, but update installation is disabled for this session." +
                     Environment.NewLine + Environment.NewLine + Common_Data.RedactConnectionCredentials(ex.Message),
                     "Update preferences", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }

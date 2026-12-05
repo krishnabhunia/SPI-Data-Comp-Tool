@@ -4,6 +4,12 @@
 
 ### New
 
+- The app is now called **Tallix**: the main window, About, the installers, the Start menu shortcut and the documents use the new name. The file names of the downloads, the installed exe and the settings folders keep the old name, so copies that are already installed keep updating themselves and keep their settings. <!-- closes: #129 -->
+- Every workbook chooser opens any Excel-type file: `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.xlsb`, `.csv`, `.tsv` and `.txt`. The separator and encoding of a text file are detected. An `.xls`, `.xlsb` or text file is read as values, so formatting and layout are compared only between `.xlsx`-type files. Two folders finds each workbook whichever of these extensions it has.
+- **Compare workbooks › Values** no longer takes the first sheet without asking: after Load, **Source sheet** and **Target sheet** list every usable sheet of both files. The Target sheet with the Source sheet's name is chosen for you, and ticked keys and columns that still exist stay ticked when you change a sheet.
+- **Export › From a workbook** has an **Output columns** list: Move up and Move down change a column's position in the new file, typing in the list renames its header, and unticking a column leaves it out. The new file can be an `.xlsx` or a `.csv`.
+- **Export › From a database** has **Arrange columns…**: click a table to reorder, rename or leave out its columns in the Excel file.
+
 - Settings now has two tabs, **Update** and **Downgrade**, instead of one Updates list. Update shows only newer versions (filters All, New Release, Beta Updates); Downgrade shows only older ones (All Older Version, Old Beta Version, Old Release Version). The newest release in the list is selected for you. A release update installs straight away; a beta update and every downgrade ask first. <!-- closes: #125 -->
 
 ### Fixed

@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("SPI Data Comparison Tool")]
-[assembly: AssemblyDescription("Compares Oracle / SQL Server databases and Excel files for SPI data analysis.")]
+[assembly: AssemblyTitle("Tallix")]
+[assembly: AssemblyDescription("Compares Oracle / SQL Server databases and Excel-type files (xlsx, xls, csv and more), and exports them to Excel.")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Krishna Bhunia")]
-[assembly: AssemblyProduct("SPI Data Comparison Tool")]
+[assembly: AssemblyProduct("Tallix")]
 [assembly: AssemblyCopyright("Copyright © 2020-2026 Krishna Bhunia")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

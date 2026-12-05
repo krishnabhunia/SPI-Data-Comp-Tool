@@ -213,7 +213,9 @@ namespace SPI_Data_Comp_Tool
             int row, col;
             Require(IdentityWorkbook.SplitReference("BC12", out row, out col) && row == 12 && col == 55 && IdentityWorkbook.ColumnLetters(16384) == "XFD"
                 && !IdentityWorkbook.SplitReference("A1:B2", out row, out col), "cell references were parsed wrongly");
-            Rejected<InvalidDataException>(() => new IdentityWorkbook(Path.Combine(folder, "old.xls")).Dispose(), "an .xls file");
+            // every Excel-type file is read since #129: an .xls is no longer refused for its extension, other files still are
+            Rejected<InvalidDataException>(() => new IdentityWorkbook(Path.Combine(folder, "report.pdf")).Dispose(), "a file that is not an Excel-type file");
+            Rejected<FileNotFoundException>(() => new IdentityWorkbook(Path.Combine(folder, "absent.xls")).Dispose(), "a missing .xls file");
             Rejected<FileNotFoundException>(() => new IdentityWorkbook(Path.Combine(folder, "absent.xlsx")).Dispose(), "a missing file");
             passed("Shared formulas are rebuilt, numbers are shown like the reference tool, and unsupported or missing files are refused.");
         }

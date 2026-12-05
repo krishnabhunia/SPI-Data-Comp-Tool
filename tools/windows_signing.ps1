@@ -84,7 +84,7 @@ function Sign-SpiFile {
     if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A -or $pe -lt 64 -or $pe -gt $bytes.Length - 24 -or
         [BitConverter]::ToUInt32($bytes, $pe) -ne 0x00004550) { throw 'Only PE executables may be signed' }
     $tool = Get-SpiSignTool
-    $arguments = @('sign','/s','My','/sha1',$cert.Thumbprint,'/fd','SHA256','/tr',$timestamp,'/td','SHA256','/d','SPI Data Comparison Tool')
+    $arguments = @('sign','/s','My','/sha1',$cert.Thumbprint,'/fd','SHA256','/tr',$timestamp,'/td','SHA256','/d','Tallix')
     if ($env:WINDOWS_SIGNING_STORE -eq 'LocalMachine') { $arguments += '/sm' }
     & $tool @arguments $file.FullName
     if ($LASTEXITCODE -ne 0) { throw "Signing failed or warned: $Path ($LASTEXITCODE)" }

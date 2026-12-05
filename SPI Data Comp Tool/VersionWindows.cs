@@ -101,7 +101,7 @@ namespace SPI_Data_Comp_Tool
                     : "There is no older version to go back to.";
             return filter == 1 ? "There is no newer release."
                 : filter == 2 ? "There is no newer beta version."
-                : "SPI Data Comp Tool is up to date. There is no newer version.";
+                : "Tallix is up to date. There is no newer version.";
         }
 
         /// <summary>The line under a filled list, naming the line that is selected (after a check, the one chosen for you).</summary>

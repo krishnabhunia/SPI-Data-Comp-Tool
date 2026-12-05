@@ -60,7 +60,7 @@ namespace SPI_Data_Comp_Tool
             try
             {
                 token.ThrowIfCancellationRequested();
-                input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                input = WorkbookFormats.OpenRead(path);   // any Excel-type file; see WorkbookFormats
                 document = SpreadsheetDocument.Open(input, false);
                 WorkbookPart workbook = document.WorkbookPart;
                 if (workbook == null || workbook.Workbook == null || workbook.Workbook.Sheets == null)
@@ -91,7 +91,7 @@ namespace SPI_Data_Comp_Tool
             {
                 DisposeAfterFailure(ex);
                 throw new ExcelAuditException("Cannot read " + Path.GetFileName(path)
-                    + ". Use a valid, unencrypted .xlsx or .xlsm workbook and close applications locking it. " + ex.Message, ex);
+                    + ". Use a valid, unencrypted Excel-type file and close applications locking it. " + ex.Message, ex);
             }
         }
 
@@ -100,7 +100,7 @@ namespace SPI_Data_Comp_Tool
             ValidatePath(path);
             try
             {
-                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (var stream = WorkbookFormats.OpenRead(path))
                 using (var package = SpreadsheetDocument.Open(stream, false))
                 {
                     WorkbookPart workbook = package.WorkbookPart;
@@ -114,16 +114,14 @@ namespace SPI_Data_Comp_Tool
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is OpenXmlPackageException
                 || ex is XmlException || ex is InvalidOperationException || ex is ArgumentException || ex is UnauthorizedAccessException)
             {
-                throw new ExcelAuditException("Cannot load worksheet names. Use a valid, unencrypted .xlsx or .xlsm workbook. " + ex.Message, ex);
+                throw new ExcelAuditException("Cannot load worksheet names. Use a valid, unencrypted Excel-type file. " + ex.Message, ex);
             }
         }
 
         private static void ValidatePath(string path)
         {
-            string extension = Path.GetExtension(path ?? string.Empty);
-            if (!string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(extension, ".xlsm", StringComparison.OrdinalIgnoreCase))
-                throw new ExcelAuditException("Excel Sheet Audit accepts .xlsx and .xlsm files. Convert legacy .xls files before auditing.");
+            if (!WorkbookFormats.IsSupported(path))
+                throw new ExcelAuditException("Excel Sheet Audit accepts " + WorkbookFormats.Names + " files.");
             if (!File.Exists(path)) throw new ExcelAuditException("The selected workbook no longer exists.");
         }
 

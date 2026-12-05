@@ -14,7 +14,7 @@ The other comparison tasks are unchanged. Use this table to choose between the t
 
 | SrNo. | Step | What to do |
 |---|---|---|
-| 1 | Choose the workbooks | Use **Browse...** for the Source workbook (File A) and the Target workbook (File B). `.xlsx` and `.xlsm` files are accepted. The task reads the sheet names and the header row and shows, for example, `Loaded: 1 sheet, 7 columns, 21 data rows`. |
+| 1 | Choose the workbooks | Use **Browse...** for the Source workbook (File A) and the Target workbook (File B). Every Excel-type file is accepted (`.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.xlsb`, `.csv`, `.tsv` and `.txt`). The task reads the sheet names and the header row and shows, for example, `Loaded: 1 sheet, 7 columns, 21 data rows`. |
 | 2 | Choose the sheets | Keep **All sheets (paired by name)**, or choose one sheet in both files. One sheet on one side and all sheets on the other is refused. |
 | 3 | Choose how rows are matched | **By row position** compares row N of File A with row N of File B. **By primary key** pairs rows that have the same key, whatever their order. |
 | 4 | Tick the key | With a primary key, tick the key column in each list. Tick several columns for a combined key. Each list shows the order: `key part 1`, `key part 2`. Part 1 of Source pairs with part 1 of Target, so the two files may use different column names. Names are matched ignoring case. |
@@ -65,7 +65,8 @@ The tabs show the same rows as the sheets of the report. A long list shows its f
 
 ## Limits
 
-- `.xlsx` and `.xlsm` only.
+- Formatting, layout and formulas can be compared only between `.xlsx`, `.xlsm`, `.xltx` and `.xltm` files. When either file is an `.xls`, `.xlsb` or text file, those three checks are left out and the verdict covers headers and values.
+- A text file (`.csv`, `.tsv`, `.txt`) has no types: every value is read as text, exactly as written.
 - Text such as `1,200`, `₹500` or `10%` is not read as a number.
 - A formula that was never calculated in Excel has no saved result and compares as blank; the Summary says so.
 - Charts, pictures and macros are not compared.

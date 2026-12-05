@@ -513,7 +513,7 @@ namespace SPI_Data_Comp_Tool
                     if (!DownloadMatchesSelection() || !installer.CanInstall(out reason)) { SetStatus(reason ?? "The selected package changed; download it again."); return; }
                     handingOff = true;
                     UpdateButtons();
-                    SetStatus("Installing v" + selected.Version + ". SPI will close after the updater is ready…");
+                    SetStatus("Installing v" + selected.Version + ". Tallix will close after the updater is ready…");
                     installer.InstallAndRestart(verifiedPackage, FindForm());
                     return;
                 }
@@ -523,7 +523,7 @@ namespace SPI_Data_Comp_Tool
                 string message = "Install v" + selected.Version + " (" + (selected.Version.IsBeta ? "Beta" : "Normal / stable") + ")?" +
                     Environment.NewLine + "Currently running: v" + currentVersionText + Environment.NewLine + direction +
                     (EarlierBetaWarning(selected).Length == 0 ? string.Empty : Environment.NewLine + EarlierBetaWarning(selected)) +
-                    Environment.NewLine + Environment.NewLine + "Save your work and close other tools. SPI will close and restart." +
+                    Environment.NewLine + Environment.NewLine + "Save your work and close other tools. Tallix will close and restart." +
                     Environment.NewLine + "Packages are currently unsigned. Windows may show a UAC or SmartScreen prompt; verify the publisher/source before accepting." +
                     Environment.NewLine + "A checksum verifies download integrity, not publisher signing.";
                 bool confirmed = confirmInstall != null ? confirmInstall(message) : MessageBox.Show(FindForm(), message,
@@ -532,7 +532,7 @@ namespace SPI_Data_Comp_Tool
                 if (!DownloadMatchesSelection() || !installer.CanInstall(out reason)) { SetStatus(reason ?? "The selected package changed; download it again."); return; }
                 handingOff = true;
                 UpdateButtons();
-                SetStatus("Starting the selected update. SPI will close after the updater is ready…");
+                SetStatus("Starting the selected update. Tallix will close after the updater is ready…");
                 installer.InstallAndRestart(verifiedPackage, FindForm());
             }
             catch (Exception ex)

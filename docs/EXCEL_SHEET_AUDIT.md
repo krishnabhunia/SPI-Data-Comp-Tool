@@ -4,7 +4,7 @@ Open **Compare workbooks** and choose **Values and formatting** (one pair). This
 
 ## Run an audit
 
-1. Choose **File A** and **File B** (`.xlsx` or `.xlsm`). Load each file, then select its worksheet and header row. Click **Load** again after changing either selection. Header rows may differ between files.
+1. Choose **File A** and **File B** (any Excel-type file: `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.xlsb`, `.csv`, `.tsv` and `.txt`). With an `.xls`, `.xlsb` or text file, cell formatting and worksheet layout are not compared, because those files are read as values. Load each file, then select its worksheet and header row. Click **Load** again after changing either selection. Header rows may differ between files.
 2. Choose **No key · Row by row**, or **Primary key** and add the corresponding key columns in their intended component order. Column names are resolved ignoring case. Column-name whitespace is not silently trimmed.
 3. Select the checks: **Values and data types**, **Headers and column order**, **Cell formatting**, and **Worksheet layout**. At least one check must be selected. Unselected checks are reported as not checked.
 4. Choose a separate `.xlsx` report path, an existing temporary folder with sufficient free space, and the maximum retained findings per section. **Validate** performs a full input/key scan, not an equality check. **Compare sheets** performs validation again and produces the result.

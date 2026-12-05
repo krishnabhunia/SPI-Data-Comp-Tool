@@ -208,6 +208,8 @@ namespace SPI_Data_Comp_Tool
             cb_IgnoreCase.CheckedChanged += (sender, args) => InvalidateComparison();
             cb_IncludeDiff_Columns.CheckedChanged += (sender, args) => InvalidateComparison();
             cb_MultiReference.CheckedChanged += (sender, args) => InvalidateLoad();
+            cb_SourceSheet.SelectedIndexChanged += (sender, args) => SheetChosen(true);
+            cb_TargetSheet.SelectedIndexChanged += (sender, args) => SheetChosen(false);
             btn_FirstExcelSheet.Click += btn_FirstExcelSheet_Click;
             btn_SecondExcelSheet.Click += btn_SecondExcelSheet_Click;
             BuildSteps();
@@ -270,7 +272,7 @@ namespace SPI_Data_Comp_Tool
             try
             {
                 if (!FormValidation.Check(this, ValidateIdle, message => DisplayMessage(message, true))) return;
-                var file = new OpenFileDialogData().openFileDialog(source ? "Select Source Excel File" : "Select Target Excel File");
+                var file = new OpenFileDialogData().openWorkbookDialog(source ? "Select Source Excel File" : "Select Target Excel File");
                 if (!file.boolFileSelected) return;
                 OpenFileDialogData other = source ? chosenSecond : chosenFirst;
                 if (other != null && !checkDuplicateSameFile(file.strFileNameWithPath, other.strFileNameWithPath)) return;
@@ -284,6 +286,7 @@ namespace SPI_Data_Comp_Tool
                     chosenSecond = file;
                     lbl_SecondExcelFileName.Text = file.strFileNameWithPath;
                 }
+                ForgetSheets(source);
                 InvalidateLoad();
             }
             catch (Exception ex)
@@ -314,7 +317,7 @@ namespace SPI_Data_Comp_Tool
                 .Add("Source workbook", "Choose the source workbook", () => chosenFirst != null && chosenFirst.boolFileSelected, btn_FirstExcelSheet)
                 .Add("Target workbook", "Choose the target workbook", () => chosenSecond != null && chosenSecond.boolFileSelected, btn_SecondExcelSheet)
                 .Add(() => "Load both files", () => cb_MultiReference.Checked ? "Load both files; the mapping opens in the Multi-reference comparison task" : "Load both files",
-                    () => boolSelectedBothFile, null, btn_SelectLoad, cb_MultiReference)
+                    () => boolSelectedBothFile, null, btn_SelectLoad, cb_MultiReference, cb_SourceSheet, cb_TargetSheet)
                 .Add(() => "Reference key", () => "Tick at least one reference key", () => clb_reference_ID.CheckedItems.Count > 0, singleSheet,
                     clb_reference_ID, cb_Primary_Key)
                 .Add(() => "Columns to compare", () => "Tick at least one column to compare",
@@ -352,19 +355,211 @@ namespace SPI_Data_Comp_Tool
             return boolStatus;
         }
 
-        private DataSet LoadExcelFromDataReader(string path, string tableName)
+        // ------------------------------------------------------------------ sheets (every sheet is offered, not only the first)
+        /// <summary>Every usable sheet of one workbook, with the reasons the other sheets cannot be used.</summary>
+        internal sealed class LoadedSheets
         {
-            // The shared reader validates headers and disposes its file/reader on every outcome.
-            DataSet loaded = new Common_Data().LoadExcelFromDataReader(path, tableName);
-            return new Common_Data().ChangeColumnToString(loaded);
+            internal DataSet Sheets;
+            internal List<string> Skipped;
         }
 
-        private DataTable LoadExcelFromDataReader(string path, string tableName, bool firstSheetOnly = true)
+        private DataSet sourceSheets, targetSheets;                 // every usable sheet of the two loaded workbooks, as text
+        private OpenFileDialogData loadedSource, loadedTarget;      // the files those sheets were read from
+        private bool fillingSheets;
+
+        /// <summary>Reads every sheet of an Excel-type file as text. A sheet whose first row cannot be its headers is skipped, not fatal.</summary>
+        internal static LoadedSheets LoadAllSheets(string path)
         {
-            using (DataSet loaded = LoadExcelFromDataReader(path, tableName))
+            var skipped = new List<string>();
+            DataSet loaded = ReadExcel.LoadWorkbook(path, null, false, skipped);
+            return new LoadedSheets { Sheets = new Common_Data().ChangeColumnToString(loaded), Skipped = skipped };
+        }
+
+        /// <summary>Lists the sheets of both workbooks. An earlier choice is kept when that sheet still exists; otherwise the first sheet, and in Target the sheet with the Source sheet's name.</summary>
+        internal void ShowSheets(LoadedSheets source, LoadedSheets target, OpenFileDialogData sourceFile, OpenFileDialogData targetFile)
+        {
+            string sourceBefore = cb_SourceSheet.SelectedItem as string, targetBefore = cb_TargetSheet.SelectedItem as string;
+            DataSet oldSource = sourceSheets, oldTarget = targetSheets;
+            sourceSheets = source.Sheets;
+            targetSheets = target.Sheets;
+            loadedSource = sourceFile;
+            loadedTarget = targetFile;
+            oldSource?.Dispose();
+            oldTarget?.Dispose();
+            fillingSheets = true;
+            try
             {
-                if (loaded.Tables.Count == 0) throw new InvalidDataException("The workbook contains no readable worksheets.");
-                return loaded.Tables[0].Copy();
+                FillSheets(cb_SourceSheet, sourceSheets);
+                FillSheets(cb_TargetSheet, targetSheets);
+                cb_SourceSheet.SelectedIndex = Math.Max(0, IndexOfSheet(cb_SourceSheet, sourceBefore));
+                int same = IndexOfSheet(cb_TargetSheet, targetBefore);
+                if (same < 0) same = IndexOfSheet(cb_TargetSheet, cb_SourceSheet.SelectedItem as string);
+                cb_TargetSheet.SelectedIndex = Math.Max(0, same);
+            }
+            finally { fillingSheets = false; }
+        }
+
+        private static void FillSheets(ComboBox picker, DataSet sheets)
+        {
+            picker.BeginUpdate();
+            try
+            {
+                picker.Items.Clear();
+                foreach (DataTable sheet in sheets.Tables) picker.Items.Add(sheet.TableName);
+            }
+            finally { picker.EndUpdate(); }
+        }
+
+        private static int IndexOfSheet(ComboBox picker, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return -1;
+            for (int i = 0; i < picker.Items.Count; i++)
+                if (string.Equals(picker.Items[i] as string, name, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
+
+        /// <summary>A newly chosen workbook has other sheets: forget the ones listed for that side.</summary>
+        private void ForgetSheets(bool source)
+        {
+            fillingSheets = true;
+            try { (source ? cb_SourceSheet : cb_TargetSheet).Items.Clear(); }
+            finally { fillingSheets = false; }
+            if (source) { sourceSheets?.Dispose(); sourceSheets = null; }
+            else { targetSheets?.Dispose(); targetSheets = null; }
+        }
+
+        private string SheetWords()
+        {
+            return "sheets " + (cb_SourceSheet.SelectedItem as string) + " and " + (cb_TargetSheet.SelectedItem as string);
+        }
+
+        private static string SkippedWords(LoadedSheets source, LoadedSheets target)
+        {
+            var all = source.Skipped.Select(reason => "Source " + reason).Concat(target.Skipped.Select(reason => "Target " + reason)).ToList();
+            return all.Count == 0 ? string.Empty : " Not listed: " + string.Join(" ", all);
+        }
+
+        /// <summary>
+        /// Uses the two chosen sheets: fills the key and column lists from them and keeps the ticks whose names still exist (R2).
+        /// False when a chosen sheet cannot be compared; the reason is shown and the later steps stay locked.
+        /// </summary>
+        internal bool ApplySheets(List<string> keysBefore, List<string> columnsBefore, List<string> targetColumnsBefore, out string restoredText)
+        {
+            restoredText = string.Empty;
+            int sourceIndex = cb_SourceSheet.SelectedIndex, targetIndex = cb_TargetSheet.SelectedIndex;
+            if (sourceSheets == null || targetSheets == null || sourceIndex < 0 || targetIndex < 0
+                || sourceIndex >= sourceSheets.Tables.Count || targetIndex >= targetSheets.Tables.Count)
+            {
+                NoSheets("Load both files again to choose their sheets.");
+                return false;
+            }
+            DataTable source = sourceSheets.Tables[sourceIndex].Copy();
+            DataTable target = targetSheets.Tables[targetIndex].Copy();
+            // reports and suggested file names keep using the workbook names, as before
+            source.TableName = loadedSource.SimpleFileName_WithoutExt;
+            target.TableName = loadedTarget.SimpleFileName_WithoutExt;
+            string problem = null;
+            if (!FormValidation.Check(this, () =>
+            {
+                FormValidation.Table(source, cb_SourceSheet, "Source worksheet", false);
+                FormValidation.Table(target, cb_TargetSheet, "Target worksheet", false);
+            }, message => problem = message))
+            {
+                source.Dispose();
+                target.Dispose();
+                NoSheets(problem);
+                return false;
+            }
+
+            if (string.Equals(source.TableName, target.TableName, StringComparison.OrdinalIgnoreCase))
+                target.TableName += "_Second";
+            var candidate = new DataSet();
+            candidate.Tables.Add(source);
+            candidate.Tables.Add(target);
+
+            resetControlsToDefaultValue(10);
+            ds = candidate;
+            firstExcelData = loadedSource;
+            secondExcelData = loadedTarget;
+            firstExcel = loadedSource.strFileNameWithPath;
+            secondExcel = loadedTarget.strFileNameWithPath;
+            lbl_FirstExcelFileName.Text = firstExcel;
+            lbl_SecondExcelFileName.Text = secondExcel;
+            dt_firstTable = common_Data.getCommonColumns(ds.Tables[0], ds.Tables[1], lb_IgnoreTable1);
+            dt_secondTable = common_Data.getCommonColumns(ds.Tables[1], ds.Tables[0], lb_IgnoreTable2);
+            if (!cb_MultiReference.Checked && dt_firstTable.Columns.Count == 0)
+            {
+                // nothing can be a key or be compared; the two Ignored lists show the column names of each sheet
+                NoSheets("The " + SheetWords() + " have no column name in common. Choose another sheet, or tick Different column names / RefID comparison.");
+                return false;
+            }
+            boolValidate = false;
+            boolSelectedBothFile = true;
+            if (cb_MultiReference.Checked)
+            {
+                WorkspaceCatalog.OpenAdvancedMapping(this, () => new ViewForMultiReference(ds, ds));
+            }
+            else
+            {
+                LoadCheckListBox(clb_reference_ID, dt_firstTable);
+                LoadCheckListBox(clb_firstExcel, dt_firstTable);
+                LoadCheckListBox(clb_secondExcel, dt_secondTable);
+                if (keysBefore.Count > 0 || columnsBefore.Count > 0)
+                {
+                    // Reload or another sheet: keep the earlier choices where the same column names still exist.
+                    int kept = StepFlow.Restore(clb_reference_ID, keysBefore) + StepFlow.Restore(clb_firstExcel, columnsBefore);
+                    StepFlow.Restore(clb_secondExcel, targetColumnsBefore);
+                    toggleCheckBoxCheckedState();
+                    restoredText = kept > 0 ? " Earlier keys and columns that still exist are ticked again." : " None of the earlier keys or columns exist in these sheets.";
+                }
+                // nothing to keep: start with every column ticked, as after a first load
+                if (clb_firstExcel.CheckedItems.Count == 0 && clb_firstExcel.Items.Count > 0) cb_select_first_clb.Checked = true;
+            }
+            lbl_Parameter.Text = "Rows: " + source.Rows.Count + "; Columns: " + source.Columns.Count;
+            return true;
+        }
+
+        /// <summary>The chosen sheets cannot be used: keys, columns and Compare stay locked until two usable sheets are chosen.</summary>
+        private void NoSheets(string message)
+        {
+            boolSelectedBothFile = false;
+            InvalidateComparison();
+            lbl_LoadStatus.Text = message;
+            if (steps != null) steps.Refresh();
+        }
+
+        /// <summary>Another sheet was chosen: its columns replace the lists. Choosing a Source sheet also chooses the Target sheet with the same name.</summary>
+        private void SheetChosen(bool source)
+        {
+            if (fillingSheets || isLoading) return;
+            try
+            {
+                if (!FormValidation.Check(this, ValidateIdle, message => DisplayMessage(message, true))) return;
+                if (source)
+                {
+                    int same = IndexOfSheet(cb_TargetSheet, cb_SourceSheet.SelectedItem as string);
+                    if (same >= 0 && same != cb_TargetSheet.SelectedIndex)
+                    {
+                        fillingSheets = true;
+                        try { cb_TargetSheet.SelectedIndex = same; }
+                        finally { fillingSheets = false; }
+                    }
+                }
+                List<string> keysBefore = StepFlow.CheckedNames(clb_reference_ID).ToList();
+                List<string> columnsBefore = StepFlow.CheckedNames(clb_firstExcel).ToList();
+                List<string> targetColumnsBefore = StepFlow.CheckedNames(clb_secondExcel).ToList();
+                string restoredText;
+                if (!ApplySheets(keysBefore, columnsBefore, targetColumnsBefore, out restoredText)) return;
+                lbl_LoadStatus.Text = "Using " + SheetWords() + ". Select keys and columns, then compare." + restoredText;
+                toolTip.SetToolTip(lbl_LoadStatus, lbl_LoadStatus.Text);
+            }
+            catch (Exception ex)
+            {
+                DisplayError(ex);
+            }
+            finally
+            {
+                if (steps != null) steps.Refresh();
             }
         }
 
@@ -626,62 +821,31 @@ namespace SPI_Data_Comp_Tool
                 List<string> targetColumnsBefore = StepFlow.CheckedNames(clb_secondExcel).ToList();
                 if (!FormValidation.Check(this, () =>
                 {
-                    FormValidation.ReadableFile(sourceFile.strFileNameWithPath, btn_SelectLoad, "Source workbook", ".xlsx", ".xlsm");
-                    FormValidation.ReadableFile(targetFile.strFileNameWithPath, btn_SelectLoad, "Target workbook", ".xlsx", ".xlsm");
+                    FormValidation.ReadableFile(sourceFile.strFileNameWithPath, btn_SelectLoad, "Source workbook", WorkbookFormats.Extensions);
+                    FormValidation.ReadableFile(targetFile.strFileNameWithPath, btn_SelectLoad, "Target workbook", WorkbookFormats.Extensions);
                 }, message => DisplayMessage(message, true))) return;
 
                 lbl_LoadStatus.Text = "Loading workbooks...";
-                Task<DataTable> sourceTask = Task.Run(() => LoadExcelFromDataReader(sourceFile.strFileNameWithPath, sourceFile.SimpleFileName_WithoutExt, true));
-                Task<DataTable> targetTask = Task.Run(() => LoadExcelFromDataReader(targetFile.strFileNameWithPath, targetFile.SimpleFileName_WithoutExt, true));
-                await Task.WhenAll(sourceTask, targetTask);
-                if (IsDisposed || Disposing) return;
-                DataTable source = sourceTask.Result;
-                DataTable target = targetTask.Result;
-                if (!FormValidation.Check(this, () =>
+                // Every usable sheet of both files is read once; the Sheet pickers then switch between them without reading again.
+                Task<LoadedSheets> sourceTask = Task.Run(() => LoadAllSheets(sourceFile.strFileNameWithPath));
+                Task<LoadedSheets> targetTask = Task.Run(() => LoadAllSheets(targetFile.strFileNameWithPath));
+                try { await Task.WhenAll(sourceTask, targetTask); }
+                catch
                 {
-                    FormValidation.Table(source, btn_SelectLoad, "Source worksheet", false);
-                    FormValidation.Table(target, btn_SelectLoad, "Target worksheet", false);
-                }, message => DisplayMessage(message, true))) { source.Dispose(); target.Dispose(); return; }
-
-                if (string.Equals(source.TableName, target.TableName, StringComparison.OrdinalIgnoreCase))
-                    target.TableName += "_Second";
-                var candidate = new DataSet();
-                candidate.Tables.Add(source);
-                candidate.Tables.Add(target);
-
-                resetControlsToDefaultValue(10);
-                ds = candidate;
-                firstExcelData = sourceFile;
-                secondExcelData = targetFile;
-                firstExcel = sourceFile.strFileNameWithPath;
-                secondExcel = targetFile.strFileNameWithPath;
-                lbl_FirstExcelFileName.Text = firstExcel;
-                lbl_SecondExcelFileName.Text = secondExcel;
-                dt_firstTable = common_Data.getCommonColumns(ds.Tables[0], ds.Tables[1], lb_IgnoreTable1);
-                dt_secondTable = common_Data.getCommonColumns(ds.Tables[1], ds.Tables[0], lb_IgnoreTable2);
-                boolValidate = false;
-                boolSelectedBothFile = true;
-                if (cb_MultiReference.Checked)
-                {
-                    WorkspaceCatalog.OpenAdvancedMapping(this, () => new ViewForMultiReference(ds, ds));
+                    // one file failed: the sheets read from the other one are not kept
+                    foreach (Task<LoadedSheets> task in new[] { sourceTask, targetTask })
+                        if (task.Status == TaskStatus.RanToCompletion) task.Result.Sheets.Dispose();
+                    throw;
                 }
-                else
-                {
-                    LoadCheckListBox(clb_reference_ID, dt_firstTable);
-                    LoadCheckListBox(clb_firstExcel, dt_firstTable);
-                    LoadCheckListBox(clb_secondExcel, dt_secondTable);
-                    if (keysBefore.Count > 0 || columnsBefore.Count > 0)
-                    {
-                        // Reload after a change: keep the earlier choices where the same column names still exist.
-                        int kept = StepFlow.Restore(clb_reference_ID, keysBefore) + StepFlow.Restore(clb_firstExcel, columnsBefore);
-                        StepFlow.Restore(clb_secondExcel, targetColumnsBefore);
-                        toggleCheckBoxCheckedState();
-                        restoredText = kept > 0 ? " Earlier keys and columns that still exist are ticked again." : " None of the earlier keys or columns exist in these files.";
-                    }
-                    else if (clb_firstExcel.Items.Count > 0) cb_select_first_clb.Checked = true;
-                }
-                lbl_Parameter.Text = "Rows: " + source.Rows.Count + "; Columns: " + source.Columns.Count;
-                lbl_LoadStatus.Text = "Loaded successfully. Select keys and columns, then compare." + restoredText;
+                LoadedSheets source = sourceTask.Result;
+                LoadedSheets target = targetTask.Result;
+                if (IsDisposed || Disposing) { source.Sheets.Dispose(); target.Sheets.Dispose(); return; }
+
+                ShowSheets(source, target, sourceFile, targetFile);
+                if (!ApplySheets(keysBefore, columnsBefore, targetColumnsBefore, out restoredText)) return;
+                lbl_LoadStatus.Text = "Loaded successfully (" + SheetWords() + "). Select keys and columns, then compare."
+                    + restoredText + SkippedWords(source, target);
+                toolTip.SetToolTip(lbl_LoadStatus, lbl_LoadStatus.Text);
             }
             catch (Exception ex)
             {

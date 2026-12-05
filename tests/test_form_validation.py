@@ -20,7 +20,7 @@ class FormValidationContracts(unittest.TestCase):
             forms.update(re.findall(r"(?<!abstract )\bclass\s+(\w+)\s*:\s*(?:Form|WorkspacePageForm)\b",
                                     path.read_text(encoding="utf-8-sig")))
         documented = set(re.findall(r"^\| `(\w+)` \|", (ROOT / "docs/VALIDATION.md").read_text(), re.MULTILINE))
-        self.assertEqual(len(forms), 14)  # 10 workflow pages, the Compare mode host, main window, About and workspace host
+        self.assertEqual(len(forms), 15)  # 10 workflow pages, the Compare mode host, main window, About, workspace host and the Arrange columns dialog
         self.assertNotIn("WorkspacePageForm", forms)  # abstract lifecycle bridge, not an extra window
         self.assertTrue(forms <= documented, forms - documented)
 
@@ -74,7 +74,10 @@ class FormValidationContracts(unittest.TestCase):
         text = source("Common_Data.cs")
         self.assertIn("return ReadExcel.LoadWorkbook(str_file_to_load_path, dataTableName, false);", text)
         self.assertIn("return LoadWorkbook(str_file_to_load_path, dataTableName, true);", text)
-        self.assertIn("NormalizeWorkbookHeaders(dsResult, normalizeNames);", text)
+        self.assertIn("NormalizeWorkbookHeaders(dsResult, normalizeNames, skipped);", text)
+        # every Excel-type file goes through the one reader; a chooser with sheet pickers may skip an unusable sheet
+        self.assertIn("dsResult = WorkbookFormats.ReadTables(str_file_to_load_path);", text)
+        self.assertIn("return LoadWorkbook(str_file_to_load_path, dataTableName, normalizeNames, null);", text)
         self.assertIn("if (!seen.Add(key))", text)
         self.assertIn("__SPI_HEADER_", text)
         self.assertIn("dsResult?.Dispose();", text)

@@ -60,7 +60,7 @@ namespace SPI_Data_Comp_Tool
             if (installedRelease < required)
                 throw new InvalidOperationException("This update needs Microsoft " + sku.Replace(".NETFramework,Version=v", ".NET Framework ") +
                     " or later. Install it from https://dotnet.microsoft.com/download/dotnet-framework, then retry. " +
-                    "Your existing SPI application has not been changed.");
+                    "Your existing Tallix application has not been changed.");
         }
     }
 }

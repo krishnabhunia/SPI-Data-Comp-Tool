@@ -43,7 +43,10 @@ class WorkbookIdentityContracts(unittest.TestCase):
 
     def test_inputs_are_opened_read_only_and_shared(self) -> None:
         reader = code("WorkbookIdentityReader.cs")
-        self.assertIn("FileMode.Open, FileAccess.Read, FileShare.ReadWrite", reader)
+        self.assertIn("WorkbookFormats.OpenRead(path, FileShare.ReadWrite)", reader)
+        formats = code("WorkbookFormats.cs")
+        self.assertIn("new FileStream(path, FileMode.Open, FileAccess.Read, share)", formats)
+        self.assertNotIn("FileAccess.Write", formats.split("internal static FileStream OpenRead(", 1)[1].split("\n        }\n", 1)[0])
         self.assertIn("SpreadsheetDocument.Open(stream, false)", reader)
         self.assertNotIn(".Save", reader)
         self.assertNotIn(".Save", code("WorkbookIdentityEngine.cs"))

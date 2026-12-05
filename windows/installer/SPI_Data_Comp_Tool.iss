@@ -1,4 +1,5 @@
-; 64-bit Windows installer for the SPI Data Comparison Tool (Inno Setup 6).
+; 64-bit Windows installer for Tallix (Inno Setup 6). Tallix was called "SPI Data Comparison Tool" up to v4.x;
+; file names, the AppId and the settings folders keep the old name so installed copies upgrade in place.
 ; CI builds it from the Release|x64 output, e.g.:
 ;   ISCC /DAppVersion=2.5.0-beta001 /DNumericVersion=2.5.0 /DSourceDir=<bin\x64\Release> /DOutputDir=<dist\windows-x64> SPI_Data_Comp_Tool.iss
 ; The app is one .exe (its libraries are embedded by Costura) and its .exe.config.
@@ -15,7 +16,8 @@
 #ifndef OutputDir
   #define OutputDir "..\..\dist\windows-x64"
 #endif
-#define AppName "SPI Data Comparison Tool"
+#define AppName "Tallix"
+#define OldAppName "SPI Data Comparison Tool"
 #define ExeName "SPI Data Comp Tool.exe"
 
 [Setup]
@@ -61,6 +63,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\{#ExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\{#ExeName}.config"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; shortcuts made under the old name by an earlier setup
+Type: files; Name: "{autoprograms}\{#OldAppName}.lnk"
+Type: files; Name: "{autodesktop}\{#OldAppName}.lnk"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"

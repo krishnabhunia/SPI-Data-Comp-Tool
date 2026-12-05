@@ -56,6 +56,9 @@
             this.flp_Connect = new System.Windows.Forms.FlowLayoutPanel();
             this.tlp_Save = new System.Windows.Forms.TableLayoutPanel();
             this.tlp_Tables = new System.Windows.Forms.TableLayoutPanel();
+            this.tlp_Arrange = new System.Windows.Forms.TableLayoutPanel();
+            this.btn_ArrangeColumns = new System.Windows.Forms.Button();
+            this.lbl_Arranged = new System.Windows.Forms.Label();
             this.tlp_Root.SuspendLayout();
             this.groupBox2.SuspendLayout();
             this.tlp_Connection.SuspendLayout();
@@ -65,6 +68,7 @@
             this.tlp_Save.SuspendLayout();
             this.groupBox1.SuspendLayout();
             this.tlp_Tables.SuspendLayout();
+            this.tlp_Arrange.SuspendLayout();
             this.SuspendLayout();
             // 
             // tlp_Root
@@ -297,15 +301,18 @@
             this.tlp_Tables.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlp_Tables.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.AutoSize));
             this.tlp_Tables.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.AutoSize));
-            this.tlp_Tables.RowCount = 2;
+            this.tlp_Tables.RowCount = 3;
             this.tlp_Tables.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
             this.tlp_Tables.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlp_Tables.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
             this.tlp_Tables.Controls.Add(this.lbl_Find, 0, 0);
             this.tlp_Tables.Controls.Add(this.tb_Find, 1, 0);
             this.tlp_Tables.Controls.Add(this.cb_SelectAll, 2, 0);
             this.tlp_Tables.Controls.Add(this.cb_SkipEmptyTable, 3, 0);
             this.tlp_Tables.Controls.Add(this.clb_TableList, 0, 1);
             this.tlp_Tables.SetColumnSpan(this.clb_TableList, 4);
+            this.tlp_Tables.Controls.Add(this.tlp_Arrange, 0, 2);
+            this.tlp_Tables.SetColumnSpan(this.tlp_Arrange, 4);
             this.tlp_Tables.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Tables.AutoSize = false;
             this.tlp_Tables.TabIndex = 19;
@@ -358,6 +365,40 @@
             this.clb_TableList.Margin = new System.Windows.Forms.Padding(0, 8, 0, 0);
             this.clb_TableList.TabIndex = 24;
             // 
+            // tlp_Arrange
+            // 
+            this.tlp_Arrange.Name = "tlp_Arrange";
+            this.tlp_Arrange.ColumnCount = 2;
+            this.tlp_Arrange.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.AutoSize));
+            this.tlp_Arrange.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlp_Arrange.RowCount = 1;
+            this.tlp_Arrange.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+            this.tlp_Arrange.Controls.Add(this.btn_ArrangeColumns, 0, 0);
+            this.tlp_Arrange.Controls.Add(this.lbl_Arranged, 1, 0);
+            this.tlp_Arrange.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlp_Arrange.AutoSize = true;
+            this.tlp_Arrange.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlp_Arrange.Margin = new System.Windows.Forms.Padding(0, 8, 0, 0);
+            this.tlp_Arrange.TabIndex = 25;
+            // 
+            // btn_ArrangeColumns
+            // 
+            this.btn_ArrangeColumns.Name = "btn_ArrangeColumns";
+            this.btn_ArrangeColumns.Text = "Arrange columns…";
+            this.btn_ArrangeColumns.Margin = new System.Windows.Forms.Padding(0, 0, 12, 0);
+            this.btn_ArrangeColumns.Size = new System.Drawing.Size(170, 30);
+            this.btn_ArrangeColumns.TabIndex = 26;
+            // 
+            // lbl_Arranged
+            // 
+            this.lbl_Arranged.Name = "lbl_Arranged";
+            this.lbl_Arranged.Text = "Click a table, then Arrange columns to reorder, rename or leave out its columns.";
+            this.lbl_Arranged.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right));
+            this.lbl_Arranged.AutoSize = false;
+            this.lbl_Arranged.Margin = new System.Windows.Forms.Padding(0, 0, 0, 0);
+            this.lbl_Arranged.Size = new System.Drawing.Size(300, 30);
+            this.lbl_Arranged.TabIndex = 27;
+            // 
             // backgroundWorker1
             // 
             this.backgroundWorker1.WorkerReportsProgress = true;
@@ -405,12 +446,18 @@
             this.groupBox1.PerformLayout();
             this.tlp_Tables.ResumeLayout(false);
             this.tlp_Tables.PerformLayout();
+            this.tlp_Arrange.ResumeLayout(false);
+            this.tlp_Arrange.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
         }
 
         #endregion
+
+        private System.Windows.Forms.TableLayoutPanel tlp_Arrange;
+        private System.Windows.Forms.Button btn_ArrangeColumns;
+        private System.Windows.Forms.Label lbl_Arranged;
 
         private SPI_Data_Comp_Tool.StepStrip step_Strip;
 

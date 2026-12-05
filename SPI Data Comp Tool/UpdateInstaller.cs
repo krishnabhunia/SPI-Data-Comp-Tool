@@ -198,7 +198,7 @@ namespace SPI_Data_Comp_Tool
         private static void ValidateAsset(UpdateAsset asset, string tag, string expectedName)
         {
             if (asset == null || asset.Name != expectedName || asset.DownloadUri == null || !asset.DownloadUri.IsAbsoluteUri)
-                throw new InvalidDataException("The release asset is not a supported SPI package.");
+                throw new InvalidDataException("The release asset is not a supported Tallix package.");
             Uri uri = asset.DownloadUri;
             if (uri.Scheme != Uri.UriSchemeHttps || !string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
                 !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 ||

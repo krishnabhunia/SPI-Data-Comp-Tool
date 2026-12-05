@@ -9,6 +9,7 @@ using System.Data.SqlClient;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using DataTable = System.Data.DataTable;
 
@@ -53,6 +54,9 @@ namespace SPI_Data_Comp_Tool
         private readonly Dictionary<string, string> tableQueryNames = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool tablesLoaded;
         private string[] exportEntries;
+        // Output columns (Arrange columns): by table name, the columns of its Excel file - order, headers, left out.
+        private readonly Dictionary<string, IList<OutputColumn>> arrangements = new Dictionary<string, IList<OutputColumn>>(StringComparer.Ordinal);
+        private Dictionary<string, IList<OutputColumn>> exportArrangements = new Dictionary<string, IList<OutputColumn>>(StringComparer.Ordinal);
         private string exportFolder;
         private bool exportSkipEmpty;
 
@@ -75,6 +79,7 @@ namespace SPI_Data_Comp_Tool
             connection.ProfileApplied += Connection_ProfileApplied;
             connection.Failed += (sender, error) => DisplayError(error);
             connection.InputChanged += (sender, args) => { tablesLoaded = false; exported = false; steps?.Later(); };
+            btn_ArrangeColumns.Click += btn_ArrangeColumns_Click;
             UiTheme.Apply(this, btn_ExportToExcel);
 
             ds = new DataSet();
@@ -124,7 +129,7 @@ namespace SPI_Data_Comp_Tool
                 .Add("Connection", "Fill in the database connection", () => StepFlow.Passes(() => connection.Source.ValidateInput()))
                 .Add("Load tables", "Connect and load the tables", () => tablesLoaded, btn_Connect)
                 .Add("Tables", "Tick the tables to export", () => clb_TableList.CheckedItems.Count > 0,
-                    tb_Find, cb_SelectAll, cb_SkipEmptyTable, clb_TableList)
+                    tb_Find, cb_SelectAll, cb_SkipEmptyTable, clb_TableList, btn_ArrangeColumns)
                 .Add("Export", "Choose the folder and export to Excel", () => exported, linkLabel1, btn_ExportToExcel)
                 .Workers(backgroundWorker1, backgroundWorker2);
             steps.Refresh();
@@ -157,6 +162,8 @@ namespace SPI_Data_Comp_Tool
                     exportEntries[index] = Convert.ToString(clb_TableList.CheckedItems[index]);
                 exportFolder = linkLabel1.Text;
                 exportSkipEmpty = cb_SkipEmptyTable.Checked;
+                // the worker reads its own copy, so the window can keep its list
+                exportArrangements = new Dictionary<string, IList<OutputColumn>>(arrangements, StringComparer.Ordinal);
                 if (!(backgroundWorker2.IsBusy))
                 {
                     toggleControls(false);
@@ -448,6 +455,7 @@ namespace SPI_Data_Comp_Tool
         {
             myException = null;
             tableQueryNames.Clear();
+            arrangements.Clear();   // another table list: earlier column arrangements may not fit it
             int count = 0;
             try
             {
@@ -698,6 +706,81 @@ namespace SPI_Data_Comp_Tool
             }
         }
 
+        // ------------------------------------------------------------------ output columns of one table
+        /// <summary>The columns of a table as the database has them now (no rows are read).</summary>
+        private IList<OutputColumn> ReadColumns(string table)
+        {
+            Cursor before = Cursor;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                using (var schema = new DataTable())
+                {
+                    string quoted = QuotedTableName(table);   // built from the names the database returned, each part delimited
+                    if (rb_Oracle.Checked)
+                        using (var adapter = new OracleDataAdapter("Select * From " + quoted + " Where 1 = 0", strSQLConnection)) adapter.Fill(schema);
+                    else
+                        using (var adapter = new SqlDataAdapter("SELECT TOP (0) * FROM " + quoted, strSQLConnection)) adapter.Fill(schema);
+                    return ColumnArrangement.FromTable(schema);
+                }
+            }
+            finally { Cursor = before; }
+        }
+
+        /// <summary>Arrange columns: reorder, rename or leave out the columns of the table that is selected in the list.</summary>
+        private void btn_ArrangeColumns_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                string table = null;
+                if (!FormValidation.Check(this, () =>
+                {
+                    FormValidation.IsBusy(backgroundWorker1, btn_Connect);
+                    FormValidation.IsBusy(backgroundWorker2, btn_ExportToExcel);
+                    FormValidation.Require(tablesLoaded, btn_Connect, "Load the table list again after changing the connection.");
+                    FormValidation.Require(clb_TableList.SelectedItem != null, clb_TableList, "Click a table in the list first, then Arrange columns.");
+                    int rows;
+                    FormValidation.Require(TryParseTableEntry(Convert.ToString(clb_TableList.SelectedItem), out table, out rows), clb_TableList,
+                        "Reload the table list: its table/count entry is invalid.");
+                }, DisplayMessage)) return;
+                IList<OutputColumn> tableColumns = ReadColumns(table);
+                IList<OutputColumn> earlier;
+                arrangements.TryGetValue(table, out earlier);
+                using (var dialog = new ColumnArrangerDialog())
+                {
+                    dialog.ShowColumns(table, ColumnArrangement.Merge(earlier, tableColumns), tableColumns);
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    SetArrangement(table, dialog.Result, tableColumns);
+                }
+            }
+            catch (Exception ex)
+            {
+                DisplayError(ex);
+            }
+        }
+
+        /// <summary>Remembers the arrangement of a table until the table list is loaded again. An unchanged list is not kept.</summary>
+        internal void SetArrangement(string table, IList<OutputColumn> columns, IList<OutputColumn> tableColumns)
+        {
+            if (ColumnArrangement.IsDefault(columns, tableColumns)) arrangements.Remove(table);
+            else arrangements[table] = columns;
+            exported = false;
+            ShowArranged();
+            steps?.Later();
+            DisplayMessage(arrangements.ContainsKey(table)
+                ? "Columns arranged for " + table + ": " + columns.Count(column => column.Keep) + " of " + columns.Count + " kept."
+                : "The columns of " + table + " are exported as the table has them.");
+        }
+
+        internal int ArrangedTables { get { return arrangements.Count; } }
+
+        private void ShowArranged()
+        {
+            lbl_Arranged.Text = arrangements.Count == 0
+                ? "Click a table, then Arrange columns to reorder, rename or leave out its columns."
+                : "Columns arranged for " + arrangements.Count + (arrangements.Count == 1 ? " table: " : " tables: ") + string.Join(", ", arrangements.Keys);
+        }
+
         private DataTable LoadTable(string str_CompleteTableName)
         {
             try
@@ -776,6 +859,8 @@ namespace SPI_Data_Comp_Tool
                     using (ExcelPackage pck = new ExcelPackage())
                     {
                         DataTable table = LoadTable(itemCheck);
+                        IList<OutputColumn> arrangement;
+                        if (exportArrangements.TryGetValue(itemCheck, out arrangement)) ColumnArrangement.Apply(table, arrangement);
                         FormValidation.ExcelTable(table, null, "Export table " + itemCheck);
                         worksheet = pck.Workbook.Worksheets.Add(FormValidation.WorksheetNameFromFile(itemCheck + ".xlsx"));
                         worksheet.Cells["A1"].LoadFromDataTable(table, true);

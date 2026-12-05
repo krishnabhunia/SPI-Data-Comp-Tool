@@ -106,7 +106,12 @@ class ControlledSteps(unittest.TestCase):
         self.assertIn("this.btn_SecondExcelSheet = new System.Windows.Forms.Button();", read("Excel_Excel_Comparison.Designer.cs"))
 
     def test_reload_keeps_choices_that_still_fit(self):
-        excel = body(read("Excel_Excel_Comparison.cs"), "private async void btn_SelectLoad_Click(")
+        # loading and choosing another sheet both fill the lists through ApplySheets, which keeps the ticks that still fit
+        load = body(read("Excel_Excel_Comparison.cs"), "private async void btn_SelectLoad_Click(")
+        self.assertIn("ApplySheets(keysBefore, columnsBefore, targetColumnsBefore, out restoredText)", load)
+        chosen = body(read("Excel_Excel_Comparison.cs"), "private void SheetChosen(")
+        self.assertIn("ApplySheets(keysBefore, columnsBefore, targetColumnsBefore, out restoredText)", chosen)
+        excel = body(read("Excel_Excel_Comparison.cs"), "internal bool ApplySheets(")
         self.assertIn("StepFlow.Restore(clb_reference_ID, keysBefore)", excel)
         self.assertIn("StepFlow.Restore(clb_firstExcel, columnsBefore)", excel)
         db = body(read("DB Comparison.cs"), "private void btn_Connect_Reference_ID_Click(")

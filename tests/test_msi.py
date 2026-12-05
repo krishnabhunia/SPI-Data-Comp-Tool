@@ -36,8 +36,8 @@ class WixSource(unittest.TestCase):
 
     def test_shortcut_never_collides_with_the_setup(self):
         shortcut = self.package.find(".//w:Shortcut", NS)
-        self.assertEqual(shortcut.get("Name"), "SPI Data Comparison Tool (MSI)")
-        self.assertNotIn("SPI Data Comparison Tool (MSI)", (ROOT / "windows" / "installer" / "SPI_Data_Comp_Tool.iss").read_text())
+        self.assertEqual(shortcut.get("Name"), "Tallix (MSI)")
+        self.assertNotIn("Tallix (MSI)", (ROOT / "windows" / "installer" / "SPI_Data_Comp_Tool.iss").read_text())
 
     def test_installs_into_its_own_local_app_data_folder(self):
         local = self.package.find("w:StandardDirectory[@Id='LocalAppDataFolder']", NS)

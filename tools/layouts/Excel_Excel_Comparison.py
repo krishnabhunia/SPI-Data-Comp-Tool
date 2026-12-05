@@ -14,6 +14,7 @@ TEXTS = {
     "lbl_FirstExcelFileName": "No file selected", "lbl_SecondExcelFileName": "No file selected",
     "cb_MultiReference": "Different column names / RefID comparison", "btn_SelectLoad": "Load both files",
     "lbl_LoadStatus": "Choose both workbooks, then load them.",
+    "lbl_SourceSheet": "Source sheet", "lbl_TargetSheet": "Target sheet",
     "groupBox2": "Keys and columns", "label3": "Reference key", "cb_Primary_Key": "Reference key is the primary key",
     "label4": "Source columns", "cb_select_first_clb": "Select all / none", "label5": "Target columns",
     "label6": "Ignored in Source", "label7": "Ignored in Target",
@@ -36,7 +37,20 @@ def column(table, label, lst, below=None):
     return T(table, cols=["100%"], rows=rows, cells=cells, dock="Fill", margin=(4, 0, 4, 0))
 
 
-FILES = T("tlp_Files", cols=["150", "100%"], rows=["auto", "auto", "auto", "auto"], autosize=True, cells=[
+# the Sheet pickers list every usable sheet of the loaded files (the first sheet is no longer taken silently)
+PROPS = {
+    "cb_SourceSheet": {"DropDownStyle": "System.Windows.Forms.ComboBoxStyle.DropDownList", "AccessibleName": '"Source sheet"'},
+    "cb_TargetSheet": {"DropDownStyle": "System.Windows.Forms.ComboBoxStyle.DropDownList", "AccessibleName": '"Target sheet"'},
+}
+
+SHEETS = T("tlp_Sheets", cols=["auto", "50%", "auto", "50%"], rows=["auto"], autosize=True, dock="Fill", margin=(0, 4, 0, 0), cells=[
+    (C("lbl_SourceSheet", new="Label", autosize=True, anchor="Left", margin=(0, 0, 8, 0)), 0, 0),
+    (C("cb_SourceSheet", new="ComboBox", anchor="Left, Right", size=(160, 23), margin=(0, 2, 16, 2)), 1, 0),
+    (C("lbl_TargetSheet", new="Label", autosize=True, anchor="Left", margin=(0, 0, 8, 0)), 2, 0),
+    (C("cb_TargetSheet", new="ComboBox", anchor="Left, Right", size=(160, 23), margin=(0, 2, 0, 2)), 3, 0),
+])
+
+FILES = T("tlp_Files", cols=["150", "100%"], rows=["auto", "auto", "auto", "auto", "auto"], autosize=True, cells=[
     (C("btn_FirstExcelSheet", new="Button", dock="Fill", size=(140, 30), margin=(0, 2, 10, 2)), 0, 0),
     (C("lbl_FirstExcelFileName", anchor="Left, Right", autosize=False, size=(400, 30), margin=0), 1, 0),
     (C("btn_SecondExcelSheet", new="Button", dock="Fill", size=(140, 30), margin=(0, 2, 10, 2)), 0, 1),
@@ -44,6 +58,7 @@ FILES = T("tlp_Files", cols=["150", "100%"], rows=["auto", "auto", "auto", "auto
     (C("cb_MultiReference", autosize=True, anchor="Left", margin=(0, 6, 0, 2)), 0, 2, 2),
     (C("btn_SelectLoad", dock="Fill", size=(140, 32), margin=(0, 2, 10, 2)), 0, 3),
     (C("lbl_LoadStatus", anchor="Left, Right", autosize=False, size=(400, 32), margin=0), 1, 3),
+    (SHEETS, 0, 4, 2),
 ])
 
 VIEW = T("tlp_View", cols=["22%", "22%", "22%", "17%", "17%"], rows=["100%"], cells=[
