@@ -13,14 +13,17 @@ namespace SPI_Data_Comp_Tool
 {
     /// <summary>
     /// Export › From a workbook (route reports.excel). Four controlled steps:
-    /// 1 Workbook (any sheet, header row), 2 Columns (Find, Select all, Clear, column order),
-    /// 3 Rows (all rows, top N rows or top N %, with a preview of the first rows), 4 Save (a new workbook).
+    /// 1 Workbook (any Excel-type file, any sheet, header row), 2 Columns (Find, Select all, Clear, and the
+    /// Output columns list: move a column up or down, rename its header, untick it to leave it out),
+    /// 3 Rows (all rows, top N rows or top N %, with a preview of the first rows), 4 Save (a new .xlsx or .csv).
     /// The source workbook is read into memory once and is never changed. One sheet per run.
     /// </summary>
     public partial class CustomisedExcel : WorkspacePageForm
     {
         private const string OrderAsSheet = "As in the sheet";
         private const string OrderAsTicked = "In the order ticked";
+        private const string OrderAsArranged = "As arranged";
+        private const int HeaderCell = 2;                  // the editable "Header in the new file" cell of an Output columns row
 
         /// <summary>A sheet in the Sheet list, with what it holds below header row 1 (or the chosen header row).</summary>
         private sealed class SheetChoice
@@ -54,7 +57,7 @@ namespace SPI_Data_Comp_Tool
         {
             Name = "nud_HeaderRow", Minimum = 1, Maximum = WorkbookExport.MaximumHeaderRow, Value = 1, Width = 70, AccessibleName = "Header row"
         };
-        private readonly Label lbl_WorkbookNote = Note("Choose an Excel workbook (.xlsx or .xlsm). Every sheet is listed; the first one is chosen when the file is read.", "lbl_WorkbookNote");
+        private readonly Label lbl_WorkbookNote = Note("Choose an Excel workbook or a text file (.xlsx, .xlsm, .xls, .xlsb, .csv and more). Every sheet is listed; the first one is chosen when the file is read.", "lbl_WorkbookNote");
 
         private readonly GroupBox gb_Columns = Card("gb_Columns", "2. Columns to keep");
         private readonly TextBox txt_FindColumn = new TextBox { Name = "txt_FindColumn", Width = 170, AccessibleName = "Find a column" };
@@ -64,8 +67,19 @@ namespace SPI_Data_Comp_Tool
         private readonly ComboBox cb_ColumnOrder = new ComboBox { Name = "cb_ColumnOrder", Width = 150, DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Column order" };
         private readonly CheckedListBox checkedListBox1 = new CheckedListBox
         {
-            Name = "checkedListBox1", Dock = DockStyle.Fill, CheckOnClick = true, IntegralHeight = false, MultiColumn = true, ColumnWidth = 230,
+            Name = "checkedListBox1", Dock = DockStyle.Fill, CheckOnClick = true, IntegralHeight = false, MultiColumn = false,
             AccessibleName = "Columns to keep"
+        };
+        // Output columns: the ticked columns as the new file will hold them. Move changes the position, the last cell renames.
+        private readonly Button btn_MoveUp = ActionButton("btn_MoveUp", "Move up");
+        private readonly Button btn_MoveDown = ActionButton("btn_MoveDown", "Move down");
+        private readonly Button btn_ResetOutput = ActionButton("btn_ResetOutput", "Reset");
+        private readonly DataGridView dgv_Output = new DataGridView
+        {
+            Name = "dgv_OutputColumns", Dock = DockStyle.Fill, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
+            AllowUserToResizeRows = false, AllowUserToOrderColumns = false, RowHeadersVisible = false, MultiSelect = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+            EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2, AccessibleName = "Output columns: position and header of each column in the new file"
         };
 
         private readonly GroupBox gb_Rows = Card("gb_Rows", "3. Rows to keep");
@@ -98,7 +112,7 @@ namespace SPI_Data_Comp_Tool
             Text = "Keep the cell formatting (fonts, fills, borders, alignment, column widths). Number and date formats are always kept."
         };
         private readonly CheckBox chk_OpenWhenSaved = new CheckBox { Name = "chk_OpenWhenSaved", Checked = true, AutoSize = false, Dock = DockStyle.Fill, Text = "Open the file when it is saved" };
-        private readonly Label lbl_SaveNote = Note("The source workbook is only read, never changed. Formulas are saved as their values. An existing file is replaced only after you confirm.", "lbl_SaveNote");
+        private readonly Label lbl_SaveNote = Note("The source file is only read, never changed. Formulas are saved as their values. Save as .xlsx, or as .csv for plain text. An existing file is replaced only after you confirm.", "lbl_SaveNote");
 
         private readonly Button btn_Check = ActionButton("btn_Check", "Check inputs");
         private readonly Button btn_CreateExcel = ActionButton("btn_CreateExcel", "Create workbook");
@@ -122,7 +136,10 @@ namespace SPI_Data_Comp_Tool
         private StepFlow steps;   // controlled steps, see BuildSteps
         private WorkbookExport workbook;
         private SheetLayout layout;
-        private readonly List<string> tickOrder = new List<string>();   // ticked column names, in the order ticked
+        private readonly List<string> tickOrder = new List<string>();   // ticked column names, in the order ticked (or arranged with Move up / down)
+        private readonly Dictionary<string, string> headers = new Dictionary<string, string>(StringComparer.Ordinal);   // renamed headers, by column name
+        private bool fillingOutput;         // the Output columns list is being filled; its cell changes are not edits
+        private bool keepOutputRows;        // a header was typed in the list: refresh everything except the list itself
         private bool suppressChanges;
         private bool outputChosen;          // the user typed or chose the output file; stop suggesting a name
         private bool sheetNameChosen;       // the user typed the sheet name; stop suggesting it
@@ -185,8 +202,21 @@ namespace SPI_Data_Comp_Tool
         private void BuildLayout()
         {
             SuspendLayout();
-            cb_ColumnOrder.Items.AddRange(new object[] { OrderAsSheet, OrderAsTicked });
+            cb_ColumnOrder.Items.AddRange(new object[] { OrderAsSheet, OrderAsTicked, OrderAsArranged });
             cb_ColumnOrder.SelectedIndex = 0;
+            dgv_Output.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "col_OutputNumber", HeaderText = "SrNo.", ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Width = 52
+            });
+            dgv_Output.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "col_OutputSource", HeaderText = "Column in the sheet", ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable
+            });
+            dgv_Output.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "col_OutputHeader", HeaderText = "Header in the new file (type to rename)", SortMode = DataGridViewColumnSortMode.NotSortable
+            });
             lbl_RowsProblem.ForeColor = UiTheme.Readable(Color.Red);
 
             // 1. Workbook
@@ -210,17 +240,25 @@ namespace SPI_Data_Comp_Tool
 
             // 2. Columns
             // two short tool lines, so nothing is cut off when the workspace is at its narrowest
-            var columnsGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
+            // left: tick the columns to keep; right: the Output columns list (position and header in the new file)
+            var columnsGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Margin = new Padding(0) };
+            columnsGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
+            columnsGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58));
             columnsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            columnsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+            columnsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             columnsGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var findLabel = new Label { Text = "Find", AutoSize = true, Margin = new Padding(3, 9, 3, 0) };
             var orderLabel = new Label { Text = "Column order", AutoSize = true, Margin = new Padding(3, 7, 3, 0) };
             txt_FindColumn.Margin = new Padding(3, 6, 6, 3);
             cb_ColumnOrder.Margin = new Padding(3, 3, 3, 3);
-            columnsGrid.Controls.Add(Line(findLabel, txt_FindColumn, btn_SelectAllColumns, btn_ClearColumns, lbl_ColumnCount), 0, 0);
+            FlowLayoutPanel findLine = Line(findLabel, txt_FindColumn, btn_SelectAllColumns, btn_ClearColumns, lbl_ColumnCount);
+            columnsGrid.Controls.Add(findLine, 0, 0);
+            columnsGrid.SetColumnSpan(findLine, 2);
             columnsGrid.Controls.Add(Line(orderLabel, cb_ColumnOrder), 0, 1);
+            columnsGrid.Controls.Add(Line(btn_MoveUp, btn_MoveDown, btn_ResetOutput), 1, 1);
+            checkedListBox1.Margin = new Padding(3, 3, 8, 3);
             columnsGrid.Controls.Add(checkedListBox1, 0, 2);
+            columnsGrid.Controls.Add(dgv_Output, 1, 2);
             gb_Columns.Controls.Add(columnsGrid);
 
             // 3. Rows
@@ -265,7 +303,7 @@ namespace SPI_Data_Comp_Tool
             resultGrid.Controls.Add(Line(btn_OpenFile, btn_OpenFolder, btn_ExportAnother), 0, 4);
             gb_Result.Controls.Add(resultGrid);
 
-            var heights = new[] { 140, 316, 190, 200, 210, 46, 0, 52 };
+            var heights = new[] { 140, 360, 190, 200, 210, 46, 0, 52 };
             page.RowCount = heights.Length;
             page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             foreach (int height in heights) page.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
@@ -286,7 +324,11 @@ namespace SPI_Data_Comp_Tool
 
             tips.SetToolTip(btn_SelectAllColumns, "Tick every column shown (Find narrows the list).");
             tips.SetToolTip(btn_ClearColumns, "Untick every column shown (Find narrows the list).");
-            tips.SetToolTip(cb_ColumnOrder, "As in the sheet keeps the sheet's column order; In the order ticked uses the order you ticked them.");
+            tips.SetToolTip(cb_ColumnOrder, "As in the sheet keeps the sheet's column order; In the order ticked uses the order you ticked them; Move up / Move down arrange them by hand.");
+            tips.SetToolTip(btn_MoveUp, "Move the selected output column one place earlier in the new file.");
+            tips.SetToolTip(btn_MoveDown, "Move the selected output column one place later in the new file.");
+            tips.SetToolTip(btn_ResetOutput, "Back to the sheet's own column order and headers. Ticks are kept.");
+            tips.SetToolTip(dgv_Output, "The columns of the new file, in this order. Type in the last cell to rename a header; untick a column on the left to leave it out.");
             tips.SetToolTip(nud_HeaderRow, "The row that holds the column names. Rows below it are data.");
             ResumeLayout(true);
         }
@@ -302,6 +344,11 @@ namespace SPI_Data_Comp_Tool
             btn_SelectAllColumns.Click += (sender, e) => Guard(() => TickShown(true));
             btn_ClearColumns.Click += (sender, e) => Guard(() => TickShown(false));
             cb_ColumnOrder.SelectedIndexChanged += (sender, e) => Guard(InputsChanged);
+            btn_MoveUp.Click += (sender, e) => Guard(() => MoveOutput(-1));
+            btn_MoveDown.Click += (sender, e) => Guard(() => MoveOutput(1));
+            btn_ResetOutput.Click += (sender, e) => Guard(ResetOutput);
+            dgv_Output.CellValueChanged += (sender, e) => Guard(() => OutputHeaderEdited(e.RowIndex, e.ColumnIndex));
+            dgv_Output.SelectionChanged += (sender, e) => RefreshMoveButtons();
             checkedListBox1.ItemCheck += ColumnTicked;
             // each option sits in its own line panel, so WinForms does not group them: untick the others by hand
             RadioButton[] limits = { rb_AllRows, rb_TopRows, rb_TopPercent };
@@ -332,7 +379,8 @@ namespace SPI_Data_Comp_Tool
             steps = new StepFlow(this, step_Strip)
                 .Add("Workbook", "Read the Excel workbook and choose the sheet", () => layout != null && layout.Columns.Count > 0 && layout.DataRows > 0,
                     btn_ReadExcel, cb_Sheet, nud_HeaderRow)
-                .Add("Columns", "Tick the columns to keep", () => SelectedColumns().Count > 0, gb_Columns)
+                .Add("Columns", "Tick the columns to keep; arrange and rename them under Output columns",
+                    () => SelectedColumns().Count > 0 && WorkbookExport.HeaderProblem(SelectedColumns()) == null, gb_Columns)
                 .Add("Rows", "Choose how many rows to keep", () => RowsProblem() == null, gb_Rows, gb_Preview)
                 .Add("Save", "Choose where to save and create the workbook", () => created, gb_Save, btn_Check, btn_CreateExcel)
                 .Workers(worker);
@@ -344,15 +392,23 @@ namespace SPI_Data_Comp_Tool
 
         internal bool IsWorking { get { return worker.IsBusy; } }
 
-        /// <summary>The ticked columns in the chosen column order.</summary>
+        /// <summary>The ticked columns in the chosen column order, each with the header it gets in the new file.</summary>
         internal IList<ExportColumn> SelectedColumns()
         {
             if (layout == null) return new List<ExportColumn>();
             var byName = layout.Columns.ToDictionary(c => c.Name, StringComparer.Ordinal);
-            if (string.Equals(cb_ColumnOrder.SelectedItem as string, OrderAsTicked, StringComparison.Ordinal))
-                return tickOrder.Where(byName.ContainsKey).Select(name => byName[name]).ToList();
-            var ticked = new HashSet<string>(tickOrder, StringComparer.Ordinal);
-            return layout.Columns.Where(c => ticked.Contains(c.Name)).ToList();
+            IEnumerable<ExportColumn> chosen;
+            if (string.Equals(cb_ColumnOrder.SelectedItem as string, OrderAsSheet, StringComparison.Ordinal))
+            {
+                var ticked = new HashSet<string>(tickOrder, StringComparer.Ordinal);
+                chosen = layout.Columns.Where(c => ticked.Contains(c.Name));
+            }
+            else chosen = tickOrder.Where(byName.ContainsKey).Select(name => byName[name]);   // as ticked, or as arranged
+            return chosen.Select(column =>
+            {
+                string header;
+                return headers.TryGetValue(column.Name, out header) ? column.Renamed(header) : column;
+            }).ToList();
         }
 
         private RowLimit Limit
@@ -406,7 +462,7 @@ namespace SPI_Data_Comp_Tool
             using (var dialog = new OpenFileDialog
             {
                 Title = "Choose the workbook to export from",
-                Filter = "Excel workbooks (*.xlsx;*.xlsm)|*.xlsx;*.xlsm",
+                Filter = WorkbookFormats.OpenFilter,
                 CheckFileExists = true,
                 FileName = string.Empty,
             })
@@ -416,7 +472,7 @@ namespace SPI_Data_Comp_Tool
                 chosen = dialog.FileName;
             }
             string path = null;
-            if (!FormValidation.Check(this, () => path = FormValidation.ReadableFile(chosen, btn_ReadExcel, "Workbook", ".xlsx", ".xlsm"), DisplayMessage)) return;
+            if (!FormValidation.Check(this, () => path = FormValidation.ReadableFile(chosen, btn_ReadExcel, "Workbook", WorkbookFormats.Extensions), DisplayMessage)) return;
             Run("Reading " + Path.GetFileName(path) + " ...", () =>
             {
                 var loaded = new LoadedWorkbook { Workbook = WorkbookExport.Open(path) };
@@ -456,8 +512,9 @@ namespace SPI_Data_Comp_Tool
             }
             finally { suppressChanges = false; }
             tickOrder.Clear();
+            headers.Clear();
             ShowLayout(layouts.Count > 0 ? layouts[cb_Sheet.SelectedIndex] : null);
-            lbl_WorkbookNote.Text = "Loaded: " + layouts.Count.ToString("N0", CultureInfo.CurrentCulture)
+            lbl_WorkbookNote.Text = "Loaded: " + WorkbookFormats.Describe(opened.Path) + ", " + layouts.Count.ToString("N0", CultureInfo.CurrentCulture)
                 + (layouts.Count == 1 ? " sheet." : " sheets.") + " Every sheet is listed; choose the one to export.";
             DisplayMessage("Read " + Path.GetFileName(opened.Path) + " - " + layouts.Count.ToString("N0", CultureInfo.CurrentCulture)
                 + (layouts.Count == 1 ? " sheet." : " sheets."));
@@ -492,8 +549,13 @@ namespace SPI_Data_Comp_Tool
             {
                 var names = new HashSet<string>(layout.Columns.Select(c => c.Name), StringComparer.Ordinal);
                 tickOrder.RemoveAll(name => !names.Contains(name));
+                foreach (string renamed in headers.Keys.Where(name => !names.Contains(name)).ToList()) headers.Remove(renamed);
             }
-            else tickOrder.Clear();
+            else
+            {
+                tickOrder.Clear();
+                headers.Clear();
+            }
             if (!sheetNameChosen && layout != null) SetQuietly(txt_TargetSheet, SafeSheetName(layout.Sheet));
             FillColumnList();
             RefreshRows();
@@ -565,6 +627,109 @@ namespace SPI_Data_Comp_Tool
                 + (shown < total ? " (" + shown.ToString("N0", CultureInfo.CurrentCulture) + " shown)" : string.Empty);
         }
 
+        // ------------------------------------------------------------------ 2b. output columns (position and header in the new file)
+        /// <summary>Lists the ticked columns as the new file will hold them. The selected column stays selected.</summary>
+        private void FillOutputGrid()
+        {
+            // a header still being typed is taken first (its change refreshes everything except this list)
+            if (dgv_Output.IsCurrentCellInEditMode) dgv_Output.EndEdit();
+            IList<ExportColumn> columns = SelectedColumns();
+            string selected = dgv_Output.CurrentRow?.Tag as string;
+            fillingOutput = true;
+            try
+            {
+                dgv_Output.Rows.Clear();
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    int row = dgv_Output.Rows.Add((i + 1).ToString(CultureInfo.CurrentCulture), columns[i].Name, columns[i].Header);
+                    dgv_Output.Rows[row].Tag = columns[i].Name;
+                }
+            }
+            finally { fillingOutput = false; }
+            SelectOutput(selected);
+            RefreshMoveButtons();
+        }
+
+        private void SelectOutput(string name)
+        {
+            if (name == null) return;
+            foreach (DataGridViewRow row in dgv_Output.Rows)
+                if (string.Equals(row.Tag as string, name, StringComparison.Ordinal))
+                {
+                    // which row is selected is a convenience: never let it stop an export
+                    try { dgv_Output.CurrentCell = row.Cells[HeaderCell]; }
+                    catch (InvalidOperationException) { }
+                    return;
+                }
+        }
+
+        private void RefreshMoveButtons()
+        {
+            int index = dgv_Output.CurrentRow?.Index ?? -1, count = dgv_Output.Rows.Count;
+            btn_MoveUp.Enabled = index > 0;
+            btn_MoveDown.Enabled = index >= 0 && index < count - 1;
+            btn_ResetOutput.Enabled = headers.Count > 0 || !string.Equals(cb_ColumnOrder.SelectedItem as string, OrderAsSheet, StringComparison.Ordinal);
+        }
+
+        /// <summary>Moves the selected output column one place up (-1) or down (+1) in the new file.</summary>
+        internal void MoveOutput(int step)
+        {
+            DataGridViewRow current = dgv_Output.CurrentRow;
+            if (current == null)
+            {
+                DisplayMessage("Select a column in the Output columns list first.");
+                return;
+            }
+            dgv_Output.EndEdit();
+            List<string> order = SelectedColumns().Select(c => c.Name).ToList();
+            int from = current.Index, to = from + step;
+            if (from >= order.Count || to < 0 || to >= order.Count) return;
+            string name = order[from];
+            order.RemoveAt(from);
+            order.Insert(to, name);
+            tickOrder.Clear();
+            tickOrder.AddRange(order);
+            bool was = suppressChanges;
+            suppressChanges = true;
+            try { cb_ColumnOrder.SelectedItem = OrderAsArranged; }
+            finally { suppressChanges = was; }
+            InputsChanged();
+            SelectOutput(name);
+            RefreshMoveButtons();
+        }
+
+        /// <summary>Back to the sheet's own column order and headers; the ticks stay.</summary>
+        internal void ResetOutput()
+        {
+            dgv_Output.CancelEdit();
+            headers.Clear();
+            bool was = suppressChanges;
+            suppressChanges = true;
+            try { cb_ColumnOrder.SelectedItem = OrderAsSheet; }
+            finally { suppressChanges = was; }
+            InputsChanged();
+            DisplayMessage("The output columns are in the sheet's order with the sheet's headers again.");
+        }
+
+        /// <summary>A header was typed in the Output columns list. An emptied header goes back to the sheet's own.</summary>
+        private void OutputHeaderEdited(int rowIndex, int columnIndex)
+        {
+            if (fillingOutput || rowIndex < 0 || columnIndex != HeaderCell) return;
+            DataGridViewRow row = dgv_Output.Rows[rowIndex];
+            string name = row.Tag as string;
+            if (name == null) return;
+            string typed = (Convert.ToString(row.Cells[HeaderCell].Value, CultureInfo.CurrentCulture) ?? string.Empty).Trim();
+            if (typed.Length == 0 || string.Equals(typed, name, StringComparison.Ordinal)) headers.Remove(name);
+            else headers[name] = typed;
+            fillingOutput = true;
+            try { row.Cells[HeaderCell].Value = typed.Length == 0 ? name : typed; }
+            finally { fillingOutput = false; }
+            keepOutputRows = true;        // the list already shows the new header: do not rebuild it while a cell is being left
+            try { InputsChanged(); }
+            finally { keepOutputRows = false; }
+            RefreshMoveButtons();
+        }
+
         // ------------------------------------------------------------------ 3. rows and preview
         private void ChooseLimit(RadioButton choice)
         {
@@ -609,7 +774,7 @@ namespace SPI_Data_Comp_Tool
             using (var dialog = new SaveFileDialog
             {
                 Title = "Save the new workbook as",
-                Filter = "Excel workbook (*.xlsx)|*.xlsx",
+                Filter = "Excel workbook (*.xlsx)|*.xlsx|CSV text, comma-separated (*.csv)|*.csv",
                 DefaultExt = "xlsx",
                 AddExtension = true,
                 OverwritePrompt = false,        // Create asks before an existing file is replaced
@@ -648,16 +813,18 @@ namespace SPI_Data_Comp_Tool
             FormValidation.Require(layout.DataRows > 0, nud_HeaderRow, "The sheet " + layout.Sheet + " has no data rows below header row "
                 + layout.HeaderRow.ToString(CultureInfo.CurrentCulture) + ". Choose another sheet or header row.");
             FormValidation.Require(SelectedColumns().Count > 0, checkedListBox1, "No column is ticked. Tick at least one column to keep.");
+            string headerProblem = WorkbookExport.HeaderProblem(SelectedColumns());
+            FormValidation.Require(headerProblem == null, dgv_Output, headerProblem);
             string problem = RowsProblem();
             FormValidation.Require(problem == null, LimitField, problem);
             FormValidation.WorksheetName(txt_TargetSheet.Text.Trim(), txt_TargetSheet);
         }
 
-        /// <summary>The output file, checked: an .xlsx in an existing folder that is not the source workbook.</summary>
+        /// <summary>The output file, checked: an .xlsx or .csv in an existing folder that is not the source workbook.</summary>
         internal string ValidateOutput()
         {
             FormValidation.Require(!string.IsNullOrWhiteSpace(txt_Output.Text), txt_Output, "Choose where to save the new workbook.");
-            string output = FormValidation.OutputFile(txt_Output.Text.Trim(), txt_Output, "New file", ".xlsx");
+            string output = FormValidation.OutputFile(txt_Output.Text.Trim(), txt_Output, "New file", ".xlsx", ".csv");
             FormValidation.DifferentFiles(output, workbook?.Path, txt_Output);
             return output;
         }
@@ -718,8 +885,10 @@ namespace SPI_Data_Comp_Tool
             lbl_ResultFrom.Text = "From   " + Path.GetFileName(workbook?.Path) + " › " + plan.Sheet + " (" + RowsWords() + " of "
                 + (layout?.DataRows ?? 0).ToString("N0", CultureInfo.CurrentCulture) + " rows, header row "
                 + plan.HeaderRow.ToString(CultureInfo.CurrentCulture) + ")";
-            lbl_ResultColumns.Text = "Columns   " + string.Join(", ", plan.Columns.Select(c => c.Name));
-            lbl_ResultTo.Text = "To   " + path + " › " + plan.TargetSheet + (plan.KeepFormatting ? "   (formatting kept)" : "   (plain values)");
+            lbl_ResultColumns.Text = "Columns   " + string.Join(", ", plan.Columns.Select(c =>
+                string.Equals(c.Header, c.Name, StringComparison.Ordinal) ? c.Name : c.Name + " → " + c.Header));
+            lbl_ResultTo.Text = WorkbookExport.IsCsv(path) ? "To   " + path + "   (comma-separated text)"
+                : "To   " + path + " › " + plan.TargetSheet + (plan.KeepFormatting ? "   (formatting kept)" : "   (plain values)");
             foreach (Label line in new[] { lbl_ResultFrom, lbl_ResultColumns, lbl_ResultTo }) tips.SetToolTip(line, line.Text);
             ShowResult(true);
             steps.Refresh();
@@ -766,12 +935,14 @@ namespace SPI_Data_Comp_Tool
             if (created) { created = false; ShowResult(false); }
             if (!outputChosen) SetQuietly(txt_Output, SuggestedOutput());
             RefreshColumnCount();
+            if (!keepOutputRows) FillOutputGrid();
             RefreshRows();
             RefreshPreview();
             ExportPlan plan = CurrentPlan();
-            lbl_Summary.Text = plan.Columns.Count > 0 && plan.Rows > 0
-                ? "Will save " + plan.Rows.ToString("N0", CultureInfo.CurrentCulture) + " rows × " + plan.Columns.Count.ToString(CultureInfo.CurrentCulture) + " columns"
-                : "Nothing to save yet.";
+            lbl_Summary.Text = WorkbookExport.HeaderProblem(plan.Columns)
+                ?? (plan.Columns.Count > 0 && plan.Rows > 0
+                    ? "Will save " + plan.Rows.ToString("N0", CultureInfo.CurrentCulture) + " rows × " + plan.Columns.Count.ToString(CultureInfo.CurrentCulture) + " columns"
+                    : "Nothing to save yet.");
             steps?.Later();
         }
 

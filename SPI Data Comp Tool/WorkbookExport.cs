@@ -16,17 +16,27 @@ namespace SPI_Data_Comp_Tool
         TopPercent,
     }
 
-    /// <summary>One column of the chosen sheet: its column number in the sheet and its header text.</summary>
+    /// <summary>
+    /// One column of the chosen sheet: its column number in the sheet, its header text there and the header
+    /// it gets in the new file (the same text unless the user renamed it under Output columns).
+    /// </summary>
     internal sealed class ExportColumn
     {
-        internal ExportColumn(int number, string name)
+        internal ExportColumn(int number, string name, string header = null)
         {
             Number = number;
             Name = name;
+            Header = string.IsNullOrWhiteSpace(header) ? name : header.Trim();
         }
 
         internal int Number { get; }
         internal string Name { get; }
+
+        /// <summary>The header written to the new file.</summary>
+        internal string Header { get; }
+
+        /// <summary>The same column with another header in the new file; a blank header means the sheet's own.</summary>
+        internal ExportColumn Renamed(string header) { return new ExportColumn(Number, Name, header); }
 
         public override string ToString() { return Name; }
     }
@@ -224,9 +234,9 @@ namespace SPI_Data_Comp_Tool
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SrNo." };
             foreach (ExportColumn column in plan.Columns)
             {
-                // a source column may itself be called "SrNo." (identity reports are); DataTable names must be unique
-                string name = column.Name;
-                for (int copy = 2; !names.Add(name); copy++) name = column.Name + " (" + copy.ToString(CultureInfo.InvariantCulture) + ")";
+                // a column may itself be called "SrNo." (identity reports are); DataTable names must be unique
+                string name = column.Header;
+                for (int copy = 2; !names.Add(name); copy++) name = column.Header + " (" + copy.ToString(CultureInfo.InvariantCulture) + ")";
                 table.Columns.Add(name, typeof(string));
             }
             int count = Math.Min(Math.Max(rows, 0), plan.Rows);
@@ -252,6 +262,13 @@ namespace SPI_Data_Comp_Tool
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (plan.Columns == null || plan.Columns.Count == 0) throw new ArgumentException("Choose at least one column.", nameof(plan));
             ExcelWorksheet source = Sheet(plan.Sheet);
+            string headerProblem = HeaderProblem(plan.Columns);
+            if (headerProblem != null) throw new ArgumentException(headerProblem, nameof(plan));
+            if (IsCsv(path))
+            {
+                SaveCsv(source, path, plan);
+                return;
+            }
             ExcelPackage.LicenseContext = LicenseContext.Commercial;
             using (var output = new ExcelPackage())
             {
@@ -280,8 +297,9 @@ namespace SPI_Data_Comp_Tool
                                 into.Style.Numberformat.Format = format;
                         }
                     }
-                    // the header text is the name shown in the window (a blank or repeated header gets its column name)
-                    target.Cells[1, to].Value = plan.Columns[c].Name;
+                    // the header text is the one shown under Output columns (the sheet's own unless it was renamed;
+                    // a blank or repeated header of the sheet gets its column name)
+                    target.Cells[1, to].Value = plan.Columns[c].Header;
                 }
                 if (!plan.KeepFormatting)
                 {
@@ -290,6 +308,48 @@ namespace SPI_Data_Comp_Tool
                 }
                 target.View.FreezePanes(2, 1);
                 output.SaveAs(new FileInfo(path));
+            }
+        }
+
+        /// <summary>True when the new file is a .csv (comma-separated text) and not a workbook.</summary>
+        internal static bool IsCsv(string path)
+        {
+            return string.Equals(System.IO.Path.GetExtension(path ?? string.Empty), ".csv", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Why the headers of the new file cannot be used, or null when they can: every column needs a header
+        /// and no two columns may share one (capital letters ignored), because the new file must be readable again.
+        /// </summary>
+        internal static string HeaderProblem(IEnumerable<ExportColumn> columns)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ExportColumn column in columns ?? Enumerable.Empty<ExportColumn>())
+            {
+                if (string.IsNullOrWhiteSpace(column.Header)) return "The column " + column.Name + " has no header in the new file. Type one.";
+                if (!seen.Add(column.Header))
+                    return "Two columns have the header \"" + column.Header + "\" in the new file. Give each column its own header.";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Writes the header and rows as comma-separated text (UTF-8 with a byte-order mark, so Excel reads
+        /// every script). Each value is written as the sheet shows it; text has no fonts, fills or sheet name.
+        /// </summary>
+        private static void SaveCsv(ExcelWorksheet source, string path, ExportPlan plan)
+        {
+            using (var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(true)))
+            {
+                writer.NewLine = "\r\n";
+                writer.WriteLine(WorkbookFormats.CsvLine(plan.Columns.Select(column => column.Header)));
+                var fields = new string[plan.Columns.Count];
+                for (int r = 1; r <= plan.Rows; r++)
+                {
+                    for (int c = 0; c < fields.Length; c++)
+                        fields[c] = source.Cells[plan.HeaderRow + r, plan.Columns[c].Number].Text ?? string.Empty;
+                    writer.WriteLine(WorkbookFormats.CsvLine(fields));
+                }
             }
         }
 
