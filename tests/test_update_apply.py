@@ -119,5 +119,53 @@ class UpdateApplyContracts(unittest.TestCase):
         self.assertIn("concurrently-created canonical choice", checks)
 
 
+class SettingsLayoutContracts(unittest.TestCase):
+    """An update into a version folder that already has a user.config (a beta, then the normal
+    release with the same number) must leave a file the .NET settings reader accepts."""
+
+    def setUp(self):
+        self.preferences = (ROOT / "SPI Data Comp Tool" / "UpdatePreferences.cs").read_text(encoding="utf-8-sig")
+        self.checks = (ROOT / "tests" / "UpdateApplyChecks.cs").read_text(encoding="utf-8-sig")
+
+    def body(self, signature):
+        start = self.preferences.index(signature)
+        return self.preferences[start:self.preferences.index("\n        }\n", start)]
+
+    def test_the_updater_rebuilds_the_spacing_before_it_writes_a_settings_file(self):
+        migration = self.body("internal static UpdateSettingsMigration PrepareMigration(")
+        self.assertLess(migration.index("NormalizeLayout(xml);"), migration.index("string replacement = xml.ToString();"))
+        self.assertIn("if (HasUnreadableLayout(ParseXml(replacement)))", migration)
+        self.assertIn("return new UpdateSettingsMigration(destination, original, replacement);", migration)
+        self.assertNotIn("original, xml.ToString())", self.preferences)
+        # Spacing inside a value is the user's data and is never removed.
+        self.assertIn('!x.AncestorsAndSelf("value").Any()', self.body("internal static void NormalizeLayout("))
+
+    def test_start_up_rebuilds_only_the_known_fault_and_changes_no_value(self):
+        repair = self.body("internal static bool RepairLayout(")
+        for guard in ('"user.config"', "UpdateApplyWorker.RequireContained(root, path);", "UpdateApplyWorker.RejectReparsePoints(path);",
+                      "!HasUnreadableLayout(xml)) return false;", "if (!XNode.DeepEquals(before.Root, after.Root)) return false;",
+                      "if (!string.Equals(ReadBoundedXmlText(path), original, StringComparison.Ordinal)) return false;"):
+            self.assertIn(guard, repair)
+        self.assertLess(repair.index("XNode.DeepEquals"), repair.index("AtomicWrite(path, repaired);"))
+        for forbidden in ("File.Delete(", ".Reset(", "File.Move("):
+            self.assertNotIn(forbidden, repair)
+        initialize = self.body("public static void Initialize()")
+        self.assertIn("string currentConfig = ReadRepairing(() =>", initialize)
+        self.assertIn("ReadRepairing(() => Properties.Settings.Default.GetPreviousVersion(name))", initialize)
+        reading = self.body("internal static T ReadRepairing<T>(")
+        self.assertIn("catch (ConfigurationErrorsException ex) when (TryRepair(ex, allowedRoot)) { return read(); }", reading)
+
+    def test_the_real_settings_reader_checks_an_existing_file_with_line_breaks(self):
+        check = self.checks[self.checks.index("private static void CheckExistingLayout("):
+                            self.checks.index("private static void CheckSingleExeApply(")]
+        for marker in ('"            <setting name=\\"ProfilePathUser\\" serializeAs=\\"String\\">",',
+                       "foreach (bool selfContained in new[] { false, true })", "ReadSetting(exe, target, \"XL_Excel_Save\")",
+                       "rejected.Line == 5", "UpdatePreferences.ReadRepairing(", '"  spaced  value  "',
+                       "A settings file outside the permitted folder was changed."):
+            self.assertIn(marker, check)
+        self.assertIn("OpenMappedExeConfiguration", self.checks)
+        self.assertIn("CheckExistingLayout(target, source, version, snapshot, root, local);", self.checks)
+
+
 if __name__ == "__main__":
     unittest.main()
